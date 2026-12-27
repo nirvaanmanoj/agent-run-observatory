@@ -6,6 +6,7 @@ from app.config import ENV_FILE, Settings
 from app.db import make_engine
 from app.main import create_app
 from app.migrate import alembic_config
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import Engine, make_url, text
@@ -36,7 +37,24 @@ def engine(database_url: str) -> Iterator[Engine]:
     engine.dispose()
 
 
+PAGE_HEADERS = {"Origin": "http://localhost:5173", "X-Requested-With": "XMLHttpRequest"}
+
+
+def make_settings(database_url: str, **overrides: object) -> Settings:
+    values = {"database_url": database_url, "secret_key": "test-key-" * 5, **overrides}
+    return Settings(_env_file=None, **values)
+
+
 @pytest.fixture
-def client(engine: Engine, database_url: str) -> Iterator[TestClient]:
-    with TestClient(create_app(Settings(database_url=database_url))) as client:
+def app(engine: Engine, database_url: str) -> FastAPI:
+    """The real application on an empty database."""
+    with engine.begin() as connection:
+        connection.execute(text("TRUNCATE users CASCADE"))
+    return create_app(make_settings(database_url))
+
+
+@pytest.fixture
+def client(app: FastAPI) -> Iterator[TestClient]:
+    """A browser showing our dashboard."""
+    with TestClient(app, headers=PAGE_HEADERS) as client:
         yield client

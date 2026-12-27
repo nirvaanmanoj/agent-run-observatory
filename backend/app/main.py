@@ -1,19 +1,20 @@
 """FastAPI application. Run with: uvicorn app.main:create_app --factory"""
 
 import logging
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
-from typing import Annotated
 
-from fastapi import APIRouter, Depends, FastAPI, Request
+from fastapi import APIRouter, FastAPI, Request, Response
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.exc import OperationalError, TimeoutError
-from sqlalchemy.orm import Session
 
-from app import __version__
+from app import __version__, auth
 from app.config import Settings
-from app.db import get_session, make_engine
+from app.db import make_engine
+from app.dependencies import DbSession
+from app.rate_limit import RateLimiter
 
 logger = logging.getLogger(__name__)
 health = APIRouter(prefix="/health", tags=["health"])
@@ -26,7 +27,7 @@ def is_alive() -> dict[str, str]:
 
 
 @health.get("/ready", responses={503: {"description": "The database is unavailable"}})
-def is_ready(session: Annotated[Session, Depends(get_session)]) -> dict[str, str]:
+def is_ready(session: DbSession) -> dict[str, str]:
     """The process is running and the database answers."""
     session.execute(text("SELECT 1"))
     return {"status": "ready"}
@@ -42,6 +43,22 @@ def database_unavailable(request: Request, error: Exception) -> JSONResponse:
     )
 
 
+def invalid_request(request: Request, error: Exception) -> JSONResponse:
+    """FastAPI's default repeats the submitted value, which could be a password."""
+    assert isinstance(error, RequestValidationError)  # noqa: S101
+    problems = [{"loc": e["loc"], "msg": e["msg"], "type": e["type"]} for e in error.errors()]
+    return JSONResponse({"detail": problems}, status_code=422)
+
+
+async def prevent_caching(
+    request: Request, call_next: Callable[[Request], Awaitable[Response]]
+) -> Response:
+    """Responses contain tokens and private traces, so nothing in between may store them."""
+    response = await call_next(request)
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings()
 
@@ -52,7 +69,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(title="Agent Run Observatory", version=__version__, lifespan=lifespan)
     app.state.engine = make_engine(settings.database_url.get_secret_value())
+    app.state.settings = settings
+    app.state.rate_limiter = RateLimiter()
+    app.middleware("http")(prevent_caching)
+    app.add_exception_handler(RequestValidationError, invalid_request)
     app.add_exception_handler(OperationalError, database_unavailable)
     app.add_exception_handler(TimeoutError, database_unavailable)  # no free pooled connection
     app.include_router(health, prefix="/api/v1")
+    app.include_router(auth.router, prefix="/api/v1")
     return app

@@ -68,6 +68,7 @@ jobs:
     timeout-minutes: 10
     env:
       COMPOSE_DB_PASSWORD: ci-only
+      SECRET_KEY: ci-only-ci-only-ci-only-ci-only-ci-only
     steps:
       - uses: actions/checkout@v7
       - name: Build and start

@@ -27,7 +27,7 @@ def make_engine(database_url: str) -> Engine:
 
 def get_session(request: Request) -> Iterator[Session]:
     """Give each request its own session. Uncommitted work is rolled back."""
-    with Session(request.app.state.engine) as session:
+    with Session(request.app.state.engine, expire_on_commit=False) as session:
         yield session
 
 

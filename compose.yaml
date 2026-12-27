@@ -25,6 +25,7 @@ services:
         condition: service_healthy
     environment:
       DATABASE_URL: postgresql+psycopg://aro:${COMPOSE_DB_PASSWORD}@db:5432/aro
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env}
     ports:
       - "127.0.0.1:8000:8000" # this computer only
     healthcheck:
