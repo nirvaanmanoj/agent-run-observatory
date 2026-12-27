@@ -58,3 +58,34 @@ def client(app: FastAPI) -> Iterator[TestClient]:
     """A browser showing our dashboard."""
     with TestClient(app, headers=PAGE_HEADERS) as client:
         yield client
+
+
+Headers = dict[str, str]
+
+
+def bearer(token: str) -> Headers:
+    return {"Authorization": f"Bearer {token}"}
+
+
+def new_user(client: TestClient, email: str) -> Headers:
+    """Register a user and return the headers that identify them."""
+    account = {"email": email, "password": "correct horse battery"}
+    response = client.post("/api/v1/auth/register", json=account)
+    client.cookies.clear()
+    return bearer(response.json()["access_token"])
+
+
+def new_project(client: TestClient, user: Headers, name: str = "Demo") -> str:
+    response = client.post("/api/v1/projects", json={"name": name}, headers=user)
+    assert response.status_code == 201, response.text
+    return response.json()["id"]
+
+
+def new_key(client: TestClient, user: Headers, project_id: str, scope: str = "ingest") -> Headers:
+    response = client.post(
+        f"/api/v1/projects/{project_id}/api-keys",
+        json={"name": "test", "scope": scope},
+        headers=user,
+    )
+    assert response.status_code == 201, response.text
+    return bearer(response.json()["key"])

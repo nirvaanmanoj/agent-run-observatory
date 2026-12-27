@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.exc import OperationalError, TimeoutError
 
-from app import __version__, auth
+from app import __version__, auth, projects
 from app.config import Settings
 from app.db import make_engine
 from app.dependencies import DbSession
@@ -77,4 +77,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_exception_handler(TimeoutError, database_unavailable)  # no free pooled connection
     app.include_router(health, prefix="/api/v1")
     app.include_router(auth.router, prefix="/api/v1")
+    app.include_router(projects.router, prefix="/api/v1")
     return app

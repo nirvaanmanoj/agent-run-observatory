@@ -1,6 +1,7 @@
 """Shared request checks: who is calling, and may they?"""
 
-from datetime import UTC, datetime
+import uuid
+from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, Request
@@ -10,9 +11,9 @@ from sqlalchemy.orm import Session
 
 from app.config import Settings
 from app.db import get_session
-from app.models import LoginSession, User
+from app.models import ApiKey, LoginSession, Project, User
 from app.rate_limit import RateLimiter
-from app.security import read_access_token
+from app.security import API_KEY_PREFIX, hash_token, read_access_token
 
 bearer = HTTPBearer(auto_error=False)
 
@@ -61,3 +62,64 @@ def current_user(credentials: Credentials, session: DbSession, settings: AppSett
 
 
 CurrentUser = Annotated[User, Depends(current_user)]
+
+
+def optional_api_key(
+    credentials: Credentials, session: DbSession, limiter: Limiter
+) -> ApiKey | None:
+    """Return the active key in the Authorization header, or None if it holds something else."""
+    if not credentials or not credentials.credentials.startswith(API_KEY_PREFIX):
+        return None
+    key = session.scalar(
+        select(ApiKey).where(
+            ApiKey.key_hash == hash_token(credentials.credentials), ApiKey.revoked_at.is_(None)
+        )
+    )
+    if key is None:
+        raise unauthorized()
+    limiter.check("api_key", str(key.id), limit=600, seconds=60)
+    now = datetime.now(UTC)
+    if key.last_used_at is None or now - key.last_used_at > timedelta(hours=1):
+        key.last_used_at = now  # at most hourly, to avoid a write on every request
+        session.commit()
+    return key
+
+
+def required_api_key(key: Annotated[ApiKey | None, Depends(optional_api_key)]) -> ApiKey:
+    if key is None:
+        raise unauthorized()
+    return key
+
+
+def owned_project(project_id: uuid.UUID, user: CurrentUser, session: DbSession) -> Project:
+    """The project, if the logged-in user owns it. 404 avoids revealing that it exists."""
+    project = session.scalar(
+        select(Project).where(Project.id == project_id, Project.owner_id == user.id)
+    )
+    if project is None:
+        raise HTTPException(404, "Project not found.")
+    return project
+
+
+def managed_project(
+    project_id: uuid.UUID,
+    key: Annotated[ApiKey | None, Depends(optional_api_key)],
+    credentials: Credentials,
+    session: DbSession,
+    settings: AppSettings,
+) -> Project:
+    """The project, for its owner or for one of its "manage" API keys."""
+    if key is None:
+        return owned_project(project_id, current_user(credentials, session, settings), session)
+    project = session.get(Project, project_id) if key.project_id == project_id else None
+    if project is None:
+        raise HTTPException(404, "Project not found.")
+    if key.scope != "manage":
+        raise HTTPException(403, "This API key can only send traces.")
+    return project
+
+
+# Any active key may send traces, and only to its own project.
+IngestKey = Annotated[ApiKey, Depends(required_api_key)]
+OwnedProject = Annotated[Project, Depends(owned_project)]
+ManagedProject = Annotated[Project, Depends(managed_project)]

@@ -10,6 +10,7 @@ import jwt
 from argon2 import PasswordHasher
 from argon2.exceptions import VerificationError
 
+API_KEY_PREFIX = "aro_"
 ACCESS_TOKEN_LIFETIME = timedelta(minutes=15)
 
 # OWASP's minimum for Argon2id. Each hash uses 19 MB, so also limit how many run at once.
