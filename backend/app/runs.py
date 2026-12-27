@@ -160,6 +160,7 @@ class RunDetail(RunSummary):
     final_response: str | None
     error: str | None
     dropped_events: int | None
+    last_sequence: int | None  # shows events lost at the end
     events: list[EventOut]
 
 
@@ -366,6 +367,7 @@ def get_run(run_id: uuid.UUID, project: ManagedProject, db: DbSession) -> RunDet
         final_response=run.final_response,
         error=run.error,
         dropped_events=run.dropped_events,
+        last_sequence=run.last_sequence,
         events=[EventOut.model_validate(event) for event in events],
     )
 

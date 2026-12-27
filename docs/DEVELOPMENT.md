@@ -41,6 +41,7 @@ the data folder to your own account if you share it.
 | Install or update packages | `.venv\Scripts\python -m pip install -e "backend[dev]" -e "sdk[dev]"` |
 | Apply migrations | `.venv\Scripts\python -m app.migrate` |
 | Run the API | `.venv\Scripts\uvicorn app.main:create_app --factory --reload` |
+| Run the dashboard | `npm.cmd run dev` in `frontend`, then open http://localhost:5173 |
 | Create a `SECRET_KEY` | `python -c "import secrets; print(secrets.token_urlsafe(48))"` |
 | Backend tests | `.venv\Scripts\python -m pytest backend` |
 | SDK tests | `.venv\Scripts\python -m pytest sdk` |
@@ -57,7 +58,8 @@ With the database and API running:
    and stores the success criteria.
 2. `.venv\Scripts\python -m examples.repair_agent` repairs a copy of a small broken project and sends
    the trace.
-3. `.venv\Scripts\python -m examples.local show` prints the trace, verdict and findings.
+3. `.venv\Scripts\python -m examples.local show` prints the trace, verdict and findings. Or log in to
+   the dashboard with the same account.
 
 `backend/app/redaction.py` and the SDK's `_redaction.py` must stay identical. A test checks this.
 
@@ -72,6 +74,6 @@ A test fails if the models and migrations disagree.
 
 ## Docker Compose (optional)
 
-Set `COMPOSE_DB_PASSWORD` and `SECRET_KEY` in `.env`, then run `docker compose up --build`. It starts PostgreSQL and the
-backend, and applies migrations. The API is available only on this computer, and the database only to
-the backend container. The dashboard joins Compose in milestone 5.
+Set `COMPOSE_DB_PASSWORD` and `SECRET_KEY` in `.env`, then run `docker compose up --build`. It starts PostgreSQL, the
+backend and the dashboard (http://localhost:5173), and applies migrations. They are available only on this
+computer, and the database only to the backend container.

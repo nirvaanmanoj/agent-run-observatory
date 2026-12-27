@@ -111,6 +111,7 @@ def test_trace_is_stored_and_read_back(sdk: Sdk) -> None:
 
     trace = sdk.read(run)
     assert (trace["status"], trace["final_response"]) == ("succeeded", "Done")
+    assert trace["last_sequence"] == 2
     assert (trace["task_key"], trace["agent_config"]) == ("fix-bug", {"model": "scripted"})
     assert trace["events"][0]["input"] == {"a": [1]}
     assert trace["events"][1]["parent_step_id"] == parent

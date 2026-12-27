@@ -6,7 +6,7 @@ Record what a Python AI agent does, then check whether it really achieved its go
 with recorded evidence, using deterministic rules instead of asking another LLM.
 
 > **Status: early development.** The Python SDK sends traces, and the backend stores and evaluates them.
-> There is no dashboard yet, only the API. "Agent Run Observatory" is a temporary name.
+> A web dashboard shows each claim beside the evidence. It is not deployed yet. "Agent Run Observatory" is a temporary name.
 
 - [Current status](PROJECT_STATUS.md)
 - [Plan and milestones](docs/PROJECT_PLAN.md)
@@ -34,6 +34,8 @@ with Client(api_key="aro_...", url="http://127.0.0.1:8000") as client:
 
 Events are sent in the background. If the server is down, the agent carries on, and anything lost is
 reported as a gap in the trace. The SDK uses only Python's standard library.
+
+To see the results, run the dashboard: `npm.cmd run dev` in `frontend`, then http://localhost:5173.
 
 [examples/repair_agent](examples/repair_agent) is a working agent that finds and fixes a bug by editing
 code and running tests. The [development guide](docs/DEVELOPMENT.md) shows how to run it.

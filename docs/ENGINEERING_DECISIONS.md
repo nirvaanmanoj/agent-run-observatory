@@ -118,6 +118,15 @@ Login does not reveal it, and registration is rate limited.
 
 **Not in the MVP:** email verification, self-service password reset, teams and roles.
 
+## Dashboard
+
+**15c. No router or data-fetching library yet.** There are five pages and one kind of request, so about 80
+lines cover routing. The cost is no shared cache between pages. Recharts arrives with the first real chart
+in milestone 8.
+
+**15d. Criteria are edited through the API, not the dashboard.** A form for them needs its own design. Until
+then, use a `manage` key or `examples/local.py`.
+
 ## Operations
 
 **16. Native Windows development, Docker optional.** The laptop has 8 GB of RAM. We use a Python

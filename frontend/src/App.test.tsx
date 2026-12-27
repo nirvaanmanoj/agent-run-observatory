@@ -1,8 +1,233 @@
-import { render, screen } from "@testing-library/react";
-import { expect, test } from "vitest";
-import { App } from "./App";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { fakeServer, loggedOut, ready, token, type Handler } from "./testServer";
 
-test("renders the product name", () => {
+const PROJECT = "11111111-2222-3333-4444-555555555555";
+const RUN = "99999999-2222-3333-4444-555555555555";
+const API = `/projects/${PROJECT}`;
+
+const run = {
+  id: RUN,
+  task: "Make the failing tests pass",
+  task_key: "repair",
+  agent_name: "liar",
+  status: "succeeded",
+  verdict: "unsupported",
+  started_at: "2026-01-01T00:00:00Z",
+  finished_at: "2026-01-01T00:00:01Z",
+  duration_ms: 1_500,
+  trace_complete: true,
+};
+const step = {
+  step_id: "s1",
+  parent_step_id: null,
+  kind: "tool",
+  name: "run_tests",
+  occurred_at: "2026-01-01T00:00:00Z",
+  input: null,
+};
+const detail = {
+  ...run,
+  agent_config: {},
+  final_response: "All tests pass!",
+  error: null,
+  dropped_events: 0,
+  last_sequence: 2,
+  events: [
+    { ...step, event_id: "e1", sequence: 1, type: "step_started", output: null, status: null },
+    {
+      ...step,
+      event_id: "e2",
+      sequence: 2,
+      type: "step_finished",
+      output: { passed: false, note: "<img src=x onerror=alert(1)>" },
+      status: "ok",
+    },
+  ],
+};
+const evaluation = {
+  number: 1,
+  verdict: "unsupported",
+  reason: "The trace shows otherwise.",
+  reported_status: "succeeded",
+  criteria_version: 3,
+  engine_version: 1,
+  created_at: "2026-01-01T00:00:02Z",
+  findings: [
+    {
+      rule: "contradicting_evidence",
+      severity: "error",
+      effect: "contradicts",
+      message: "The tests failed.",
+      events: [{ event_id: "e2", sequence: 2 }],
+    },
+  ],
+};
+const counts = { total: 0, verified: 0, unsupported: 0, failed: 0, unverified: 0, not_evaluated: 0 };
+
+const signedIn: Record<string, Handler> = {
+  "GET /health/ready": ready,
+  "POST /auth/refresh": token("t"),
+  [`GET ${API}`]: () => [200, { id: PROJECT, name: "Demo", created_at: run.started_at }],
+};
+
+async function open(path: string, handlers: Record<string, Handler>) {
+  const server = fakeServer(handlers);
+  window.history.replaceState(null, "", path);
+  const { start } = await import("./api");
+  const { App } = await import("./App");
   render(<App />);
-  expect(screen.getByRole("heading", { name: "Agent Run Observatory" })).toBeTruthy();
+  await act(start);
+  return server;
+}
+
+beforeEach(() => {
+  vi.resetModules();
+  vi.stubGlobal("scrollTo", () => undefined);
+  Element.prototype.scrollIntoView = vi.fn();
+});
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+test("logging in leads to the page that was asked for", async () => {
+  await open("/", {
+    "GET /health/ready": ready,
+    "POST /auth/refresh": loggedOut,
+    "POST /auth/login": (body) =>
+      (body as { password: string }).password === "right"
+        ? [200, { access_token: "t" }]
+        : [401, { detail: "Incorrect email or password." }],
+    "GET /projects": () => [200, [{ id: PROJECT, name: "Demo", created_at: run.started_at }]],
+  });
+  const logIn = (password: string) => {
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "a@example.com" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: password } });
+    fireEvent.click(screen.getByRole("button", { name: "Log in" }));
+  };
+  logIn("wrong");
+  expect((await screen.findByRole("alert")).textContent).toBe("Incorrect email or password.");
+  logIn("right");
+  expect(await screen.findByRole("link", { name: "Demo" })).toBeTruthy();
+});
+
+test("a sleeping server is explained, and giving up offers a retry", async () => {
+  vi.useFakeTimers();
+  let awake = false;
+  fakeServer({ ...signedIn, "GET /health/ready": () => (awake ? [200] : [503]) });
+  const { start } = await import("./api");
+  const { App } = await import("./App");
+  render(<App />);
+  const started = start();
+  await act(() => vi.advanceTimersByTimeAsync(3_000));
+  expect(screen.getByRole("status").textContent).toContain("Waking up the server");
+  await act(() => vi.advanceTimersByTimeAsync(120_000));
+  await act(() => started);
+  expect(screen.getByRole("alert").textContent).toContain("not answering");
+  expect(screen.queryByRole("status")).toBeNull();
+
+  awake = true;
+  window.history.replaceState(null, "", "/nowhere");
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  await act(() => vi.advanceTimersByTimeAsync(100));
+  expect(screen.getByText(/This page does not exist/)).toBeTruthy();
+});
+
+test("a run shows the claim beside the verdict, and findings lead to their events", async () => {
+  await open(`${API}/runs/${RUN}`, {
+    ...signedIn,
+    [`GET ${API}/runs/${RUN}`]: () => [200, detail],
+    [`GET ${API}/runs/${RUN}/evaluations`]: () => [200, [evaluation]],
+  });
+  const claim = (await screen.findByRole("heading", { name: "The agent says" })).parentElement;
+  const verdict = screen.getByRole("heading", { name: "The evidence says" }).parentElement;
+  expect(claim?.textContent).toContain("Succeeded");
+  expect(verdict?.textContent).toContain("Unsupported");
+
+  expect(screen.queryByText(/onerror/)).toBeNull(); // details are closed
+  fireEvent.click(screen.getByRole("button", { name: "run_tests (1–2)" }));
+  expect(screen.getByText(/onerror/).tagName).toBe("PRE"); // shown as text, not as HTML
+  expect(document.querySelector("img")).toBeNull();
+  expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+});
+
+test("evaluating again adds to the history without hiding the old result", async () => {
+  let list: unknown[] = [evaluation];
+  await open(`${API}/runs/${RUN}`, {
+    ...signedIn,
+    [`GET ${API}/runs/${RUN}`]: () => [200, detail],
+    [`GET ${API}/runs/${RUN}/evaluations`]: () => [200, list],
+    [`POST ${API}/runs/${RUN}/evaluations`]: () => {
+      const second = { ...evaluation, number: 2, verdict: "verified", findings: [] };
+      list = [second, evaluation];
+      return [200, second];
+    },
+  });
+  fireEvent.click(await screen.findByRole("button", { name: "Evaluate again" }));
+  const history = await screen.findByLabelText("Evaluation history");
+  expect(screen.getByText("No problems found.")).toBeTruthy();
+  fireEvent.change(history, { target: { value: "1" } });
+  expect(screen.getByText("The tests failed.")).toBeTruthy();
+});
+
+test("the overview shows the numbers from the API", async () => {
+  await open(API, {
+    ...signedIn,
+    [`GET ${API}/analytics/overview`]: () => [
+      200,
+      {
+        runs: { ...counts, total: 41, verified: 17, unsupported: 13, failed: 9, not_evaluated: 2 },
+        claimed_success: { ...counts, total: 30, verified: 17, unsupported: 13 },
+        statuses: { running: 2, abandoned: 0, succeeded: 30, failed: 9 },
+        problems: [{ rule: "loop", runs: 6 }],
+      },
+    ],
+    [`GET ${API}/runs`]: () => [200, { runs: [run], next_cursor: null }],
+  });
+  const claims = (await screen.findByRole("heading", { name: /^Success claims/ })).parentElement;
+  expect(claims?.textContent).toContain("17 of 30");
+  expect(screen.getByRole("link", { name: /Unsupported.*13/ }).getAttribute("href")).toBe(
+    `${API}/runs?verdict=unsupported`,
+  );
+  expect(screen.getByRole("row", { name: "Agent loop 6" })).toBeTruthy();
+  expect(await screen.findByRole("link", { name: run.task })).toBeTruthy();
+});
+
+test("filters are kept in the address and sent to the API", async () => {
+  const server = await open(`${API}/runs?verdict=failed`, {
+    ...signedIn,
+    [`GET ${API}/runs`]: () => [200, { runs: [run], next_cursor: "abc=" }],
+  });
+  await screen.findByRole("table");
+  expect(server.count(`GET ${API}/runs?verdict=failed`)).toBe(1);
+  expect((screen.getByLabelText("Verdict") as HTMLSelectElement).value).toBe("failed");
+  const older = screen.getByRole("link", { name: /Older runs/ });
+  expect(older.getAttribute("href")).toBe(`${API}/runs?verdict=failed&cursor=abc%3D`);
+
+  fireEvent.change(screen.getByLabelText("Search task or agent"), { target: { value: "a&b" } });
+  fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+  await screen.findByRole("table");
+  expect(server.count(`GET ${API}/runs?search=a%26b&verdict=failed`)).toBe(1);
+});
+
+test("a new API key is shown once", async () => {
+  const key = { id: "k", name: "laptop", scope: "ingest", prefix: "aro_abc", last_used_at: null };
+  const keys: unknown[] = [];
+  await open(`${API}/keys`, {
+    ...signedIn,
+    [`GET ${API}/api-keys`]: () => [200, [...keys]],
+    [`POST ${API}/api-keys`]: () => {
+      keys.push({ ...key, revoked_at: null });
+      return [201, { ...key, key: "aro_abc_whole_secret" }];
+    },
+  });
+  fireEvent.change(await screen.findByLabelText("Name"), { target: { value: "laptop" } });
+  fireEvent.click(screen.getByRole("button", { name: "Create key" }));
+  expect(await screen.findByText("aro_abc_whole_secret")).toBeTruthy();
+  expect(within(await screen.findByRole("listitem")).getByText("laptop")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "I have saved it" }));
+  expect(screen.queryByText("aro_abc_whole_secret")).toBeNull();
 });

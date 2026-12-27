@@ -1,8 +1,8 @@
 # Architecture
 
 Status: **partly built.** Built: health checks, login sessions, projects, API keys, trace ingestion,
-listing and reading runs, the SDK, one example agent, criteria and evaluations. Planned: analytics,
-benchmarks, the demo routes and the dashboard, including its side of the login design.
+listing and reading runs, the SDK, one example agent, criteria, evaluations and the dashboard. Planned: charts
+over time, benchmarks and the demo routes.
 Reasons for these choices are in `ENGINEERING_DECISIONS.md`.
 
 ## Overview
@@ -178,7 +178,7 @@ runs per project also protect the 1 GB database.
 |---|---|
 | `POST /runs`, `POST /runs/{id}/events`, `POST /runs/{id}/finish` | API key: `ingest` or `manage` |
 | `GET /projects/{id}/criteria`; `GET` (all versions) and `PUT /projects/{id}/criteria/{task_key}` | Owner, or API key: `manage` |
-| `GET /projects/{id}/runs`, `/runs/{run_id}`, `/analytics/...`, `/benchmarks` | Owner, or API key: `manage` |
+| `GET /projects/{id}/runs`, `/runs/{run_id}`, `/analytics/overview`, `/benchmarks` (planned) | Owner, or API key: `manage` |
 | `POST` and `GET /projects/{id}/runs/{run_id}/evaluations` | Owner, or API key: `manage` |
 | `/projects`, `/projects/{id}/api-keys` (create, list, revoke) | Owner |
 | `/auth/register`, `/login`, `/refresh`, `/logout` | Public, rate limited |
@@ -207,7 +207,7 @@ committed even though the request fails. Access tokens carry the session ID, whi
 request, so revocation and logout take effect immediately.
 
 **Avoiding false alarms:** browser tabs share a lock so only one refreshes at a time. The dashboard
-waits for `/health` before refreshing and never retries a refresh automatically. If a response is
+waits for `/health/ready` before refreshing, so the token is not used up on a sleeping server, and never retries a refresh automatically. If a response is
 lost, the user may have to log in again.
 
 **CSRF and origin checks:** these apply to every `/auth/*` POST, before any token is read:
@@ -222,6 +222,20 @@ All other private routes ignore cookies and require the `Authorization` header, 
 cannot make a browser add. The Cloudflare forwarder passes `Origin` through unchanged. Auth responses
 are sent with `Cache-Control: no-store`. SDK routes use API keys, never cookies, so they need no
 origin check.
+
+## Dashboard
+
+React without a router or data library. `api.ts` holds the session and sends every request, `router.tsx`
+reads the address, `trace.ts` turns events into rows, and `pages/` has one file per page.
+
+| Behaviour | Design |
+|---|---|
+| Numbers | All counted by the API; the overview uses only each run's latest evaluation |
+| Reads | Retried on connection errors, 502, 503 and 504 for up to 2 minutes, with a "waking up" message |
+| Writes | Sent once. If the reply is lost, the user is told to check. A 401 is retried after one refresh, because nothing happened |
+| Filters and pages | Kept in the address, so Back, reload and bookmarks work |
+| Trace data | Always shown as text, never as HTML. Lost events appear as gaps |
+| States | Each has a symbol and a word, so colour is never the only signal |
 
 ## Failure handling
 
