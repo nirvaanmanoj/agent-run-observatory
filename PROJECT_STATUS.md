@@ -9,14 +9,11 @@ defined success criteria with deterministic rules, and shows the results in a we
 
 ## Where we are
 
-**Milestone 0 (repository and CI skeleton) is in progress.** The plan was approved on 2026-12-27.
+**Milestone 0 (repository and CI skeleton) is complete.** Milestone 1 has not started.
 
-- Done: folder skeleton, linting, one smoke test per package, CI workflow file
-- Not done: first push and CI run
+- Built: folder skeleton, linting, one smoke test per package, CI
 - Product features implemented: none. Milestones 1-10 are not started.
 - Deployment: none, no URLs. Environment variables: none yet. Database and API: designed, not built.
-
-Do not start milestone 1 until milestone 0 is pushed and CI passes.
 
 ## Important files
 
@@ -28,13 +25,13 @@ Do not start milestone 1 until milestone 0 is pushed and CI passes.
 
 ## Tests
 
-Passing locally on 2026-12-27: Ruff lint and format, backend (1), SDK (1), frontend (1), ESLint,
-type check, frontend build. CI has not run yet.
+Passing locally and in GitHub Actions on 2026-12-27: Ruff lint and format, backend (1), SDK (1, on
+Python 3.11 and 3.13), frontend (1), ESLint, type check, frontend build. Known failures: none.
 
 ## Repository
 
 - Folder: `C:\dev\agent-run-observatory`. The old OneDrive copy is a frozen backup; do not edit it.
-- Branch: `main`, local only. Planned: public GitHub repository `agent-run-observatory`.
+- GitHub: https://github.com/nirvaanmanoj/agent-run-observatory (public), branch `main`
 - Commits must use the user's GitHub noreply email, set for this repository only.
 - Latest commit: run `git log -1`
 
@@ -52,5 +49,6 @@ None.
 
 ## Next steps
 
-1. Push milestone 0 and confirm CI passes.
-2. Milestone 1 needs PostgreSQL installed locally. Tell the user before installing it.
+1. Tell the user before installing PostgreSQL locally, then install it.
+2. Milestone 1: FastAPI app, database connection with recovery, first Alembic migration, health checks,
+   Docker Compose, and a PostgreSQL service in CI.
