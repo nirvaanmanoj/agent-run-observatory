@@ -72,7 +72,8 @@ agent. Runs that stop sending events without finishing are shown as `abandoned`.
 | Table | Purpose | Important constraints and indexes |
 |---|---|---|
 | `users` | Accounts | unique email |
-| `refresh_sessions` | Login sessions, tokens stored hashed | unique token hash; `user_id` |
+| `sessions` | One login on one browser: absolute expiry, `revoked_at`, reason | `user_id` |
+| `refresh_tokens` | Every refresh token issued in a session, stored hashed, with `used_at` | unique token hash; `session_id` |
 | `projects` | Ownership boundary, `is_demo` flag | `owner_id` |
 | `api_keys` | Hashed keys with scope, last use, `revoked_at` | unique key hash; `project_id` |
 | `runs` | Task, configuration, reported status, latest evaluation | `(project_id, started_at, id)`; `(project_id, task_key)`; `expires_at` |
@@ -109,6 +110,44 @@ runs per project also protect the 1 GB database.
 | `/auth/register`, `/login`, `/refresh`, `/logout` | Public, rate limited |
 | `/public/demo/...` (read), `POST /public/demo/runs` (scenario ID only) | Public, rate limited |
 | `GET /health`, `GET /health/ready` | Public. Only `/health/ready` checks the database |
+
+## Login sessions
+
+The dashboard uses two tokens:
+
+| Token | Lifetime | Where it lives | Used for |
+|---|---|---|---|
+| Access token | 15 minutes | JavaScript memory only | `Authorization` header on API calls |
+| Refresh token | 7 days unused, 30 days in total | Cookie that scripts cannot read | Only `/auth/refresh` and `/auth/logout` |
+
+**Cookie:** `__Host-refresh` with `HttpOnly; Secure; SameSite=Strict; Path=/` and no `Domain`. Local
+development over HTTP uses a different cookie name without the prefix. The backend refuses to start
+in production mode with insecure cookie settings.
+
+**Rotation:** each refresh token works once. In one transaction, the backend marks it used and issues
+its replacement. If two requests race, only one can succeed. Rotation never extends the 30-day limit.
+
+**Reuse detection:** if a used token appears again, someone may have copied it. The backend revokes the
+whole session, clears the cookie, records a security event and returns 401. The revocation is
+committed even though the request fails. Access tokens carry the session ID, which is checked on every
+request, so revocation and logout take effect immediately.
+
+**Avoiding false alarms:** browser tabs share a lock so only one refreshes at a time. The dashboard
+waits for `/health` before refreshing and never retries a refresh automatically. If a response is
+lost, the user may have to log in again.
+
+**CSRF and origin checks:** these apply to every `/auth/*` POST, before any token is read:
+
+1. `Origin` must exactly match an allowed scheme, host and port. Missing, `null` and wildcard origins
+   are rejected.
+2. A custom `X-Requested-With` header and a JSON body type are required, which other sites cannot send
+   without permission from CORS.
+3. `SameSite=Strict` stops the browser attaching the cookie to requests from other sites.
+
+All other private routes ignore cookies and require the `Authorization` header, which another site
+cannot make a browser add. The Cloudflare forwarder passes `Origin` through unchanged. Auth responses
+are sent with `Cache-Control: no-store`. SDK routes use API keys, never cookies, so they need no
+origin check.
 
 ## Failure handling
 

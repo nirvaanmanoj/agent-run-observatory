@@ -36,8 +36,18 @@ every secret, so capturing inputs and outputs can also be turned off.
 
 **9. Short-lived access token in memory, refresh token in a cookie.** The access token lasts 15
 minutes and is held only in JavaScript memory. The refresh token is in an `HttpOnly`, `Secure`,
-`SameSite=Strict` cookie that scripts cannot read. It changes on every use, and logout revokes it.
-Nothing is kept in `localStorage`.
+`SameSite=Strict` cookie that scripts cannot read. Nothing is kept in `localStorage`. See "Login
+sessions" in `ARCHITECTURE.md`.
+
+**9a. Refresh tokens work once, and reuse ends the session.** A stolen token is therefore noticed when
+either side uses it a second time. We allow no grace period, because that would also give a thief one.
+The cost is an occasional extra login after a lost network response.
+
+**9b. Several CSRF defences, not just `SameSite`.** Exact origin checks and a required custom header
+still protect the user if one layer is misconfigured or a browser behaves differently.
+
+**9c. The session is checked on every request.** This costs one indexed lookup, but logout and theft
+detection work immediately instead of up to 15 minutes later.
 
 **10. The dashboard and API share one site address.** This replaces the first plan's "tokens instead
 of cookies". Browsers often block cookies between different sites, so a small Cloudflare Pages
@@ -78,7 +88,7 @@ up its free compute hours.
 ## Benchmark
 
 **19. An independent checker decides whether a task was really completed.** It inspects the resulting
-files directly and never sees the AgentOps verdict. This lets us measure AgentOps itself: failures
+files directly and never sees the Agent Run Observatory verdict. This lets us measure Agent Run Observatory itself: failures
 caught, failures missed and false alarms.
 
 **20. Published numbers come only from generated result files** that record the code version, date and
@@ -86,9 +96,9 @@ environment. CI checks that verdicts and tool counts repeat. Timings vary, so th
 median and never asserted.
 
 **21. State what the benchmark does not show.** The agents are scripted and the flawed one is designed
-to fail. The results show whether AgentOps detects known problems, not how real LLM agents perform.
+to fail. The results show whether Agent Run Observatory detects known problems, not how real LLM agents perform.
 
 ## Known limit
 
-Evidence comes from traces sent by the instrumented program. AgentOps catches agents that are wrong
+Evidence comes from traces sent by the instrumented program. Agent Run Observatory catches agents that are wrong
 or overconfident. It cannot catch a developer who deliberately sends fabricated traces.

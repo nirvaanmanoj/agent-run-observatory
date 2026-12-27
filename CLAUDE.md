@@ -1,4 +1,4 @@
-# AgentOps: Instructions for Claude Code
+# Agent Run Observatory: Instructions for Claude Code
 
 **At the beginning of EVERY Claude Code session, read `PROJECT_STATUS.md` before doing anything else.**
 
@@ -13,7 +13,9 @@ trust the code and correct the status file.
 
 ## Project
 
-AgentOps records what AI agents do and checks whether they achieved their goal.
+The name is temporary. The user will choose a product name before the SDK is published.
+
+Agent Run Observatory records what AI agents do and checks whether they achieved their goal.
 Core principle: **an agent claiming success does not mean the task succeeded.**
 Core evaluation is deterministic. An LLM may explain findings but never decides a verdict.
 
@@ -77,6 +79,8 @@ Never force-push, rewrite remote history, delete branches or discard user change
 - Validate all API input and use parameterised queries.
 - Check project ownership on every query for user data.
 - Store API keys, refresh tokens and passwords only as hashes. Keep tokens out of `localStorage`.
+- Follow "Login sessions" in `docs/ARCHITECTURE.md` for cookies, token rotation, reuse detection,
+  CSRF and origin checks.
 - Redact sensitive trace data in both the SDK and the backend.
 - Never execute user-supplied code on the backend.
 - Never return stack traces to clients.
