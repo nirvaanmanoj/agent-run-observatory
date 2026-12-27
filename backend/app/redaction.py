@@ -1,6 +1,9 @@
-"""Remove likely secrets from trace data and limit its size before it is stored.
+"""Remove likely secrets from trace data and limit its size.
 
 Pattern matching reduces risk but cannot catch every secret.
+
+The SDK and the backend each have a copy of this file, because they are installed separately.
+A backend test fails if the copies differ. Cleaning twice gives the same result as cleaning once.
 """
 
 import json
@@ -10,6 +13,7 @@ from typing import Any
 
 REDACTED = "[REDACTED]"
 MAX_DEPTH = 30
+_CUT = "... [truncated]"
 
 # Compared with the key's letters and digits only, so "API-Key" and "api_key" both match.
 _SENSITIVE_KEY_PARTS = re.compile(
@@ -41,7 +45,7 @@ def clean_text(text: str, limit: int) -> str:
     text = _SECRET_VALUES.sub(REDACTED, text)
     text = _URL_LOGIN.sub(REDACTED, text)
     text = _ASSIGNMENT.sub(rf"\1{REDACTED}", text)
-    return text if len(text) <= limit else text[:limit] + "... [truncated]"
+    return text if len(text) <= limit else text[: limit - len(_CUT)] + _CUT
 
 
 def _is_sensitive(key: str) -> bool:
@@ -72,4 +76,7 @@ def clean_json(value: Any, limit: int) -> Any:  # noqa: ANN401 (any JSON value)
     """Redact a JSON value. If it is still too large, keep only the start of it as text."""
     value = _redact(value, limit, 0)
     text = json.dumps(value)
-    return value if len(text) <= limit else {"_truncated": True, "preview": text[:limit]}
+    if len(text) <= limit:
+        return value
+    # Quotes and backslashes take two characters once this text is itself written as JSON.
+    return {"_truncated": True, "preview": text[: (limit - 100) // 2]}
