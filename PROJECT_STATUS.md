@@ -9,10 +9,12 @@ defined success criteria with deterministic rules, and shows the results in a we
 
 ## Where we are
 
-**Milestones 0, 1 and 2 are complete and verified in CI.** Milestone 3 has not started.
+**Milestones 0 to 3 are complete and verified in CI.** Milestone 4 has not started and needs the
+user's confirmation first.
 
-- Built: accounts and login sessions, projects, API keys, trace ingestion, listing and reading runs
-- Not started: milestones 3-10 (SDK, evaluators, dashboard, deployment, benchmark and so on)
+- Built: accounts and login sessions, projects, API keys, trace ingestion, listing and reading runs,
+  the Python SDK, one example agent
+- Not started: milestones 4-10 (evaluators, dashboard, deployment, benchmark and so on)
 - Deployment: none, no URLs
 
 Database: `users`, `sessions`, `refresh_tokens`, `projects`, `api_keys`, `runs`, `events`.
@@ -23,7 +25,7 @@ API under `/api/v1`: `/health`, `/health/ready`, `/auth/{register,login,refresh,
 `/runs/{id}/events`, `/runs/{id}/finish`.
 
 Environment variables: `DATABASE_URL`, `SECRET_KEY`, `ENVIRONMENT`, `ALLOWED_ORIGINS`,
-`TEST_DATABASE_URL`, `COMPOSE_DB_PASSWORD` (Compose only), `POSTGRES_ADMIN_PASSWORD` (unused by the app).
+`TEST_DATABASE_URL`, `COMPOSE_DB_PASSWORD` (Compose only), `POSTGRES_ADMIN_PASSWORD` (unused by the app). For the SDK: `ARO_API_KEY`, `ARO_URL`.
 
 ## Important files
 
@@ -33,14 +35,18 @@ Environment variables: `DATABASE_URL`, `SECRET_KEY`, `ENVIRONMENT`, `ALLOWED_ORI
 - `docs/DEVELOPMENT.md`: setup and daily commands
 - `backend/app`: `main.py`, `config.py`, `db.py`, `models.py`, `migrations/`; `auth.py`, `security.py`,
   `rate_limit.py`; `dependencies.py` (who may call what); `projects.py`; `runs.py`, `redaction.py`
-- `sdk/src/agent_run_observatory`, `frontend/src`: empty packages with smoke tests
+- `sdk/src/agent_run_observatory`: `_client.py` (queue, sender thread, retries), `_run.py` (runs, steps,
+  `@tool`), `_values.py`, `_transport.py`, `_redaction.py` (must be identical to the backend's copy)
+- `examples/repair_agent`: agent that fixes a real bug. `examples/local.py`: create a key, print a trace
+- `frontend/src`: placeholder page with a smoke test
 - `scripts/db.ps1`: start and stop local PostgreSQL. `compose.yaml`: database and backend
 - `.github/workflows/ci.yml`: lint, tests, frontend build, Compose recovery and persistence test
 
 ## Tests
 
-Passing locally and in CI on 2026-12-27: backend (146), SDK (1), frontend (1), all linting, type check,
-build. Backend tests take about 30 seconds.
+Passing locally and in CI on 2026-12-27: backend (159, including the SDK and example agent against the
+real API), SDK (56, on Python 3.11 and 3.13), frontend (1), all linting, type check, build.
+SDK tests must not assume how events are split into batches, because that depends on thread timing.
 CI also checks that Compose recovers from a database restart and keeps its data. Checked by hand: one running app process recovered from a database stop, restart and crash.
 
 Known warning: Starlette deprecates `httpx` in its test client in favour of `httpx2`. Harmless for now.
@@ -69,6 +75,8 @@ None.
 
 ## Next steps
 
-1. Milestone 3: Python SDK (bounded queue, retries, `flush`, `close`, context managers, redaction) and
-   the first example agent. The SDK must keep batches under 1 MB, 100 events and 5,000 events per run.
+1. Milestone 4, after confirmation: criteria (versioned), evaluators as pure functions for the seven
+   problem types, evaluation history, and verdicts. `finish` should trigger an evaluation. An incomplete
+   trace must never be `verified`, and missing evidence in one must never become `unsupported`.
+   The example agent's `task_key` is `repair-failing-test`; `run_tests` returns `{"passed": bool, ...}`.
 2. Before milestone 6 goes public: support the visitor address forwarded by the proxy in rate limits.
