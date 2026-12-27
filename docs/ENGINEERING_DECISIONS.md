@@ -1,6 +1,6 @@
 # Engineering Decisions
 
-Status: **proposed. Nothing described here is built yet.** Each entry records the choice, the
+Status: **decided; built milestone by milestone** (see `../PROJECT_STATUS.md`). Each entry records the choice, the
 reason and the cost.
 
 ## Evaluation
@@ -76,7 +76,9 @@ address forwarded by our proxy only when the request carries a shared secret.
 ## Operations
 
 **16. Native Windows development, Docker optional.** The laptop has 8 GB of RAM. We use a Python
-virtual environment, local PostgreSQL and Node.js. Compose is built and tested in CI.
+virtual environment, local PostgreSQL and Node.js. Compose is built and tested in CI. PostgreSQL runs from
+its ZIP, not the installer: no administrator rights, no permanent service, and localhost only from the
+first start. The cost is starting it by hand with `scripts/db.ps1`.
 
 **17. Free hosting is a target, not a guarantee.** The backend is a standard container and the
 database is standard PostgreSQL, so either can move. The same demo always runs locally without
@@ -84,6 +86,13 @@ hosted services or an AI key.
 
 **18. `/health` never touches the database.** Hosting checks would otherwise keep Neon awake and use
 up its free compute hours.
+
+**18a. Test each pooled connection before use.** This adds a tiny query per request, but a database
+restart or sleep is then invisible to users. While the database is down, clients get a 503 with no
+internal details.
+
+**18b. Migrations run when the backend container starts.** This suits a single instance. Several
+instances starting together would need a separate migration step.
 
 ## Benchmark
 

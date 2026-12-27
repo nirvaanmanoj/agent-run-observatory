@@ -6,4 +6,4 @@ target-version = "py311"
 select = ["E", "F", "I", "UP", "B", "S", "ANN"]
 
 [lint.per-file-ignores]
-"**/tests/**" = ["S101"] # tests use assert
+"**/tests/**" = ["S101", "S105", "S106"] # tests use assert and fake passwords

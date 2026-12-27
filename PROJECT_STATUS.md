@@ -9,24 +9,35 @@ defined success criteria with deterministic rules, and shows the results in a we
 
 ## Where we are
 
-**Milestone 0 (repository and CI skeleton) is complete.** Milestone 1 has not started.
+**Milestone 1 (backend foundation and database) is built and passes locally. CI is not yet confirmed.**
+Do not start milestone 2 until CI passes on it.
 
-- Built: folder skeleton, linting, one smoke test per package, CI
-- Product features implemented: none. Milestones 1-10 are not started.
-- Deployment: none, no URLs. Environment variables: none yet. Database and API: designed, not built.
+- Done: milestone 0; FastAPI app, settings, connection recovery, first migration, Compose, CI jobs
+- Not started: milestones 2-10 (accounts, ingestion, SDK, evaluators, dashboard and so on)
+- Deployment: none, no URLs
+
+Database: `users`, `projects` (tables only, no endpoints). Full design in `docs/ARCHITECTURE.md`.
+API: `GET /api/v1/health` (never touches the database), `GET /api/v1/health/ready`.
+Environment variables: `DATABASE_URL`, `TEST_DATABASE_URL`, `COMPOSE_DB_PASSWORD` (Compose only),
+`POSTGRES_ADMIN_PASSWORD` (local administrator, unused by the app).
 
 ## Important files
 
 - `docs/PROJECT_PLAN.md`: milestones, benchmark, hosting
 - `docs/ARCHITECTURE.md`: schema, API, SDK and login session design
 - `docs/ENGINEERING_DECISIONS.md`: choices and trade-offs
-- `backend/app`, `sdk/src/agent_run_observatory`, `frontend/src`: empty packages with smoke tests
-- `.github/workflows/ci.yml`: lint, tests and frontend build
+- `docs/DEVELOPMENT.md`: setup and daily commands
+- `backend/app`: `main.py`, `config.py`, `db.py`, `models.py`, `migrate.py`, `migrations/`
+- `sdk/src/agent_run_observatory`, `frontend/src`: empty packages with smoke tests
+- `scripts/db.ps1`: start and stop local PostgreSQL. `compose.yaml`: database and backend
+- `.github/workflows/ci.yml`: lint, tests, frontend build, Compose recovery and persistence test
 
 ## Tests
 
-Passing locally and in GitHub Actions on 2026-12-27: Ruff lint and format, backend (1), SDK (1, on
-Python 3.11 and 3.13), frontend (1), ESLint, type check, frontend build. Known failures: none.
+Passing locally on 2026-12-27: backend (11), SDK (1), frontend (1), all linting, type check, build.
+Also checked by hand: one running app process recovered from a database stop, restart and crash.
+
+Known warning: Starlette deprecates `httpx` in its test client in favour of `httpx2`. Harmless for now.
 
 ## Repository
 
@@ -40,7 +51,10 @@ Python 3.11 and 3.13), frontend (1), ESLint, type check, frontend build. Known f
 - Windows 11 Home 22H2, 8 GB RAM, Python 3.13.17, Node 26.13.1, Git 2.56.1
 - GitHub CLI 2.108.0 is installed and logged in. If `gh` is not found, open a new terminal.
 - Winget crashes on this machine; use official installers and verify them.
-- Missing: PostgreSQL, Docker, WSL. Compose will be tested in GitHub Actions.
+- PostgreSQL 18.7 from the EDB ZIP: `C:\dev\tools\postgresql-18.7`, data in
+  `C:\dev\data\agent-run-observatory`. Localhost only, no Windows service: start it with `scripts/db.ps1`.
+- Missing: Docker, WSL. Compose is tested only in GitHub Actions.
+- Ask the user before installing software, using elevated permission or changing system settings.
 - TypeScript stays on 6.0 because `typescript-eslint` does not support version 7 yet.
 
 ## Blockers
@@ -49,6 +63,5 @@ None.
 
 ## Next steps
 
-1. Tell the user before installing PostgreSQL locally, then install it.
-2. Milestone 1: FastAPI app, database connection with recovery, first Alembic migration, health checks,
-   Docker Compose, and a PostgreSQL service in CI.
+1. Confirm CI passes for milestone 1.
+2. Milestone 2: accounts and login sessions, projects, API keys, trace ingestion and retrieval.

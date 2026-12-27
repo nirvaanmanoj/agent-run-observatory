@@ -1,6 +1,7 @@
 # Architecture
 
-Status: **proposed design. Nothing described here is built yet.**
+Status: **mostly proposed design.** Built so far: the FastAPI app, health checks, database connection
+handling, and the `users` and `projects` tables. Everything else is planned.
 Reasons for these choices are in `ENGINEERING_DECISIONS.md`.
 
 ## Overview

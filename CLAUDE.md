@@ -22,6 +22,7 @@ Core evaluation is deterministic. An LLM may explain findings but never decides 
 - Milestones, benchmark and hosting: `docs/PROJECT_PLAN.md`
 - System design, schema and API: `docs/ARCHITECTURE.md`
 - Choices and trade-offs: `docs/ENGINEERING_DECISIONS.md`
+- Setup and daily commands: `docs/DEVELOPMENT.md`
 
 Update these when a decision changes. They must never present planned work as finished.
 
