@@ -23,12 +23,31 @@ a version. Old verdicts stay explainable. The cost is extra storage, limited by 
 **5. Drop events when the queue is full, rather than block.** The host agent matters more than its
 telemetry. The loss is counted and shown.
 
+**5a. Each run has its own small queue inside one shared limit.** Finishing is a flag on the run, not a
+queue item. A single shared queue would need reserved places, and one busy run could delay the others.
+
+**5b. Clean and copy values in the agent's thread.** The agent may change a list after recording it, so
+copying later would store the wrong value. The work is limited: at most 5,000 nested values and 64,000
+characters of any text are examined.
+
+**5c. Count doubtful deliveries as lost.** If retries run out after a lost reply, the backend may already
+have the events. The SDK still reports them as dropped. A trace wrongly marked incomplete is safer than
+one wrongly marked complete.
+
+**5d. New threads start without a parent step.** Python does not pass the current step to new threads, so
+their steps appear at the top level. Asyncio tasks do keep it.
+
+**5e. Standard library only.** The SDK runs inside other people's agents, where every extra package could
+conflict with theirs. The cost is writing our own small retry loop and opening a connection per request.
+
 **6. One `events` table instead of events plus a steps table.** This avoids storing payloads twice in
 a 1 GB database. The cost is rebuilding the step tree on each read, which the per-run event limit
 keeps small.
 
 **7. Redact in the SDK and again in the backend.** Pattern matching reduces risk but cannot catch
-every secret, so capturing inputs and outputs can also be turned off.
+every secret. Both use identical copies of one file, and a test fails if they differ. For
+sensitive work, `Client(capture_content=False)` records steps and timing but no inputs, outputs, answers
+or error messages. Evaluation then has less evidence to work with.
 
 **7a. Shorten large values rather than reject them.** Refusing a batch because one output is long would
 lose the other events and make the trace incomplete. Redaction runs before shortening, so a cut can

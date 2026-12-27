@@ -49,6 +49,17 @@ the data folder to your own account if you share it.
 PostgreSQL does not start with Windows. API documentation is at http://127.0.0.1:8000/docs.
 Backend tests **erase** the database in `TEST_DATABASE_URL`, and refuse any name not ending in `_test`.
 
+### Run the example agent
+
+With the database and API running:
+
+1. `.venv\Scripts\python -m examples.local setup` creates a local account and saves an API key in `.env`.
+2. `.venv\Scripts\python -m examples.repair_agent` repairs a copy of a small broken project and sends
+   the trace.
+3. `.venv\Scripts\python -m examples.local show` prints the trace.
+
+`backend/app/redaction.py` and the SDK's `_redaction.py` must stay identical. A test checks this.
+
 ### Change the database schema
 
 1. Edit `backend/app/models.py`.

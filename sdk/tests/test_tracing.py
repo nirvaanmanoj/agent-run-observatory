@@ -119,6 +119,18 @@ def test_tool_decorator(client: Client, backend: FakeBackend) -> None:
     assert "TypeError" in trace[4]["error"]
 
 
+def test_decorated_methods_do_not_record_self(client: Client, backend: FakeBackend) -> None:
+    class Files:
+        @tool
+        def read(self, path: str) -> str:
+            return path
+
+    with client.run("t", "a") as run:
+        assert Files().read("a.py") == "a.py"
+    client.flush()
+    assert backend.trace(run.id)[0]["input"] == {"path": "a.py"}
+
+
 def test_async_tools_running_together_keep_their_own_parents(
     client: Client, backend: FakeBackend
 ) -> None:
@@ -173,6 +185,22 @@ def test_two_runs_do_not_mix(client: Client, backend: FakeBackend) -> None:
     assert backend.trace(first.id)[0]["parent_step_id"] is None
     assert backend.is_complete(first.id)
     assert backend.is_complete(second.id)
+
+
+def test_content_capture_can_be_turned_off(backend: FakeBackend) -> None:
+    with Client("k", backend.url, capture_content=False) as client:
+        with client.run("Fix it", "a", agent_config={"x": "private"}) as run:
+            with run.tool("read", "private") as step:
+                step.output = "private"
+                step.fail("private")
+            run.response = "private"
+            run.fail("private")
+    assert "private" not in repr(backend.requests)
+    assert backend.runs[run.id]["task"] == "Fix it"
+    assert [e["name"] for e in backend.trace(run.id)] == ["read", "read"]
+    assert backend.trace(run.id)[1]["status"] == "error"
+    assert backend.finished[run.id]["status"] == "failed"
+    assert backend.is_complete(run.id)
 
 
 def test_values_are_copied_when_recorded(client: Client, backend: FakeBackend) -> None:

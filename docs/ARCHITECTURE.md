@@ -1,7 +1,7 @@
 # Architecture
 
 Status: **partly built.** Built: health checks, login sessions, projects, API keys, trace ingestion,
-and listing and reading runs. Planned: the SDK, criteria, evaluations, analytics, benchmarks, the demo
+listing and reading runs, the SDK and one example agent. Planned: criteria, evaluations, analytics, benchmarks, the demo
 routes and the dashboard, including its side of the login design.
 Reasons for these choices are in `ENGINEERING_DECISIONS.md`.
 
@@ -27,19 +27,27 @@ Reasons for these choices are in `ENGINEERING_DECISIONS.md`.
 ## SDK
 
 ```
-agent code -> redact and truncate -> bounded queue -> one sender thread -> backend
+agent's thread:   copy and redact -> number -> bounded queue      never waits, never raises
+sender thread:    register run -> send batches -> finish run      retries for a limited time
 ```
+
+It uses only Python's standard library.
 
 | Behaviour | Design |
 |---|---|
-| Queue | 1,000 events by default. When full, new events are dropped and counted; the agent never waits |
-| Finishing a run | Uses a reserved slot, so a full queue cannot lose it. It reports the last sequence number and the dropped count |
+| Queue | 1,000 events or 20 MB, and 100 waiting runs. When full, new events are dropped and counted; the agent never waits |
+| Numbering | Every event gets a sequence number, even one that is dropped, so the gap is visible |
+| Finishing a run | Stored with the run, not in the queue, so a full queue cannot lose it. It reports the last sequence number and the dropped count |
 | Retries | Exponential backoff with random jitter: 0.5 s doubling to 30 s, up to about 2 minutes per batch |
 | What is retried | Connection errors, timeouts, 408, 429 (respecting `Retry-After`) and 5xx. Other 4xx errors are logged, not retried |
-| `flush(timeout)` | Waits for queued events; returns `True` only if all were delivered |
-| `close(timeout)` | Flushes, stops the thread and logs undelivered events. Safe to call twice. Default 10 s |
+| Retries used up | That batch is counted as dropped, and later events are still sent. The trace is then incomplete |
+| `flush(timeout)` | Waits for the queue to empty; `True` only if nothing was lost since the previous flush |
+| `close(timeout)` | Flushes, stops the thread and logs undelivered events. Safe to call twice. Default 10 s. Runs automatically when the program exits |
+| Steps | `run.step`, `run.tool` and `run.model` nest automatically, per thread and per asyncio task. `@tool` records a function's calls |
+| Reported status | Leaving the run's block normally claims success; an exception or `run.fail(reason)` reports failure |
 | Context managers | `with Client(...)` closes cleanly. `with client.run(...)` records an exception, then re-raises the agent's own error |
-| Telemetry failure | Logged, never raised. A missing API key disables sending with a warning |
+| Telemetry failure | Logged, never raised. A missing, malformed or refused API key stops recording with one warning |
+| Redirects | Never followed, because that could send the API key to another server |
 
 A cold backend can take longer to wake than the default 10-second close, so a very short script
 could exit with events undelivered. The SDK logs this, and our examples use a longer timeout.

@@ -197,6 +197,8 @@ def _named_arguments(
 ) -> dict[str, Any]:
     """Use parameter names, so that an argument called "password" is recognised and removed."""
     try:
-        return dict(inspect.signature(function).bind(*args, **kwargs).arguments)
+        arguments = dict(inspect.signature(function).bind(*args, **kwargs).arguments)
+        arguments.pop("self", None)  # the object a method belongs to is not an input
+        return arguments
     except (TypeError, ValueError):  # a wrong call: let the function itself report it
         return {"args": args, **kwargs}

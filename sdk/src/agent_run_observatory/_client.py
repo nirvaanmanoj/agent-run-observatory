@@ -91,6 +91,9 @@ class Client:
 
     Settings that are not given come from ARO_API_KEY and ARO_URL. Without an API key, the agent
     runs normally and nothing is recorded.
+
+    With capture_content=False, traces keep task, step names, order, timing and success, but not
+    inputs, outputs, answers, error messages or the agent's configuration.
     """
 
     def __init__(
@@ -98,6 +101,7 @@ class Client:
         api_key: str | None = None,
         url: str | None = None,
         *,
+        capture_content: bool = True,
         max_queued_events: int = 1_000,
         retry_seconds: float = 120.0,
         request_timeout: float = 10.0,
@@ -113,6 +117,7 @@ class Client:
         self._stopping = False
         self._thread: threading.Thread | None = None
         self._close_result: bool | None = None
+        self._capture_content = capture_content
         self._max_events = max_queued_events
         self._retry_seconds = retry_seconds
         self._close_timeout = close_timeout
@@ -188,7 +193,7 @@ class Client:
             "task": prepare_text(task),
             "task_key": task_key,
             "agent_name": prepare_text(agent_name, 100).strip() or "agent",
-            "agent_config": prepare_json({} if agent_config is None else agent_config),
+            "agent_config": prepare_json(agent_config or {}) if self._capture_content else {},
             "started_at": datetime.now(UTC).isoformat(),
         }
         with self._lock:
@@ -209,7 +214,7 @@ class Client:
 
     @never_raises(None)
     def _add_event(self, run_id: str, event: dict[str, Any]) -> None:
-        event = {**event, "event_id": str(uuid.uuid4())}
+        event = {**self._without_content(event), "event_id": str(uuid.uuid4())}
         event["occurred_at"] = datetime.now(UTC).isoformat()
         encoded = _encode(event)  # outside the lock, because it is the slow part
         with self._lock:
@@ -240,8 +245,17 @@ class Client:
         with self._lock:
             state = self._runs.get(run_id)
             if state is not None and state.result is None:
+                result = self._without_content(result)
                 state.result = {**result, "finished_at": datetime.now(UTC).isoformat()}
                 self._lock.notify_all()
+
+    def _without_content(self, fields: dict[str, Any]) -> dict[str, Any]:
+        if self._capture_content:
+            return fields
+        hidden = {name: None for name in ("input", "output", "final_response") if name in fields}
+        if fields.get("error"):
+            hidden["error"] = "[not captured]"
+        return {**fields, **hidden}
 
     # --- waiting and stopping
 
