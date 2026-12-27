@@ -9,10 +9,9 @@ defined success criteria with deterministic rules, and shows the results in a we
 
 ## Where we are
 
-**Milestone 1 (backend foundation and database) is built and passes locally. CI is not yet confirmed.**
-Do not start milestone 2 until CI passes on it.
+**Milestones 0 and 1 are complete and verified in CI.** Milestone 2 has not started.
 
-- Done: milestone 0; FastAPI app, settings, connection recovery, first migration, Compose, CI jobs
+- Milestone 1 added: FastAPI app, settings, connection recovery, first migration, Compose, CI jobs
 - Not started: milestones 2-10 (accounts, ingestion, SDK, evaluators, dashboard and so on)
 - Deployment: none, no URLs
 
@@ -34,8 +33,8 @@ Environment variables: `DATABASE_URL`, `TEST_DATABASE_URL`, `COMPOSE_DB_PASSWORD
 
 ## Tests
 
-Passing locally on 2026-12-27: backend (11), SDK (1), frontend (1), all linting, type check, build.
-Also checked by hand: one running app process recovered from a database stop, restart and crash.
+Passing locally and in CI on 2026-12-27: backend (11), SDK (1), frontend (1), all linting, type check, build.
+CI also checks that Compose recovers from a database restart and keeps its data. Checked by hand: one running app process recovered from a database stop, restart and crash.
 
 Known warning: Starlette deprecates `httpx` in its test client in favour of `httpx2`. Harmless for now.
 
@@ -63,5 +62,5 @@ None.
 
 ## Next steps
 
-1. Confirm CI passes for milestone 1.
+1. Get the user's go-ahead for milestone 2, including its new Python packages (password hashing).
 2. Milestone 2: accounts and login sessions, projects, API keys, trace ingestion and retrieval.
