@@ -16,6 +16,7 @@ from app.evaluation.criteria import Criteria, TaskKey
 from app.evaluation.engine import ENGINE_VERSION, Verdict, evaluate
 from app.evaluation.trace import build_trace
 from app.models import CriteriaVersion, EvaluationRecord, Event, FindingRecord, Project, Run
+from app.storage import require_free_space
 
 MAX_CRITERIA_VERSIONS = 1_000  # per project
 MAX_EVALUATIONS_PER_RUN = 100
@@ -102,6 +103,7 @@ def save_criteria(
     count = select(func.count()).where(CriteriaVersion.project_id == project.id)
     if (db.scalar(count) or 0) >= MAX_CRITERIA_VERSIONS:
         raise HTTPException(409, "This project has reached its limit of criteria versions.")
+    require_free_space(db)
     created = CriteriaVersion(
         project_id=project.id,
         task_key=task_key,

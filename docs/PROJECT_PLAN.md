@@ -24,8 +24,9 @@ Each ends with passing tests, an updated `PROJECT_STATUS.md`, a commit and a pus
 | 9 | Hardening | End-to-end tests and a security review are complete, and problems found are fixed |
 | 10 | Documentation and optional LLM mode | A new user can follow the README from a clean checkout |
 
-Rate limits on login arrive with login in milestone 2. Rate limits on public routes, demo isolation
-and data retention must all be finished before milestone 6 goes public.
+Rate limits on login arrive with login in milestone 2. Address limits behind the proxy, storage limits and
+data retention must be finished before milestone 6 goes public. The public demo arrives with its agents in
+milestone 7, and its routes stay absent until its isolation and limits are tested.
 
 ## Benchmark
 
@@ -50,7 +51,7 @@ Docker Desktop is not needed. Compose is provided and tested in GitHub Actions.
 
 ## Deployment and cost
 
-Limits checked 2026-12-27. Check them again at milestone 6.
+Limits checked again 2026-12-28.
 
 | Part | Choice | Free-tier limits that matter |
 |---|---|---|

@@ -1,6 +1,8 @@
 import threading
 import uuid
+from collections.abc import Callable, Iterator
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 import jwt
 import pytest
@@ -11,12 +13,18 @@ from conftest import PAGE_HEADERS, make_settings
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from httpx import Response
-from pydantic import ValidationError
+from pydantic import SecretStr, ValidationError
 from sqlalchemy import Engine, select, update
 from sqlalchemy.orm import Session
 
 ACCOUNT = {"email": "ada@example.com", "password": "correct horse battery"}
 AUTH = "/api/v1/auth"
+PRODUCTION: dict[str, Any] = {
+    "environment": "production",
+    "allowed_origins": ["https://a.example"],
+    "proxy_secret": "p" * 32,
+    "database_url": "postgresql://u:p@db.example/x?sslmode=require&channel_binding=require",
+}
 
 
 def register(client: TestClient) -> str:
@@ -194,8 +202,9 @@ def test_logout_ends_the_session_immediately(client: TestClient) -> None:
 
 
 def test_production_cookie_flags(app: FastAPI, database_url: str) -> None:
-    settings = make_settings(
-        database_url, environment="production", allowed_origins=["https://app.example.com"]
+    # The local database has no TLS, so skip the check that production requires it.
+    settings = make_settings(database_url).model_copy(
+        update={"environment": "production", "allowed_origins": ["https://app.example.com"]}
     )
     headers = {**PAGE_HEADERS, "Origin": "https://app.example.com"}
     with TestClient(create_app(settings), "https://app.example.com", headers=headers) as client:
@@ -249,8 +258,11 @@ def test_blocked_request_does_not_use_up_the_token(client: TestClient) -> None:
 @pytest.mark.parametrize(
     "settings",
     [
-        {"environment": "production"},  # the default origins are not https
-        {"environment": "production", "allowed_origins": ["http://a.example"]},
+        {**PRODUCTION, "allowed_origins": ["http://localhost:5173"]},
+        {**PRODUCTION, "proxy_secret": None},
+        {**PRODUCTION, "proxy_secret": "short"},
+        {**PRODUCTION, "database_url": "postgresql://unused"},
+        {**PRODUCTION, "database_url": "postgresql://unused/x?sslmode=prefer"},
         {"allowed_origins": ["*"]},
         {"allowed_origins": ["https://*.example.com"]},
         {"allowed_origins": ["https://a.example/"]},
@@ -260,7 +272,14 @@ def test_blocked_request_does_not_use_up_the_token(client: TestClient) -> None:
 )
 def test_unsafe_settings_refuse_to_start(settings: dict[str, object]) -> None:
     with pytest.raises(ValidationError):
-        make_settings("postgresql+psycopg://unused", **settings)
+        make_settings(**{"database_url": "postgresql+psycopg://unused", **settings})
+
+
+def test_production_accepts_the_address_a_provider_shows() -> None:
+    settings = make_settings(**PRODUCTION)
+    assert settings.database_url.get_secret_value() == (
+        "postgresql+psycopg://u:p@db.example/x?sslmode=require&channel_binding=require"
+    )
 
 
 # --- rate limits
@@ -274,3 +293,46 @@ def test_password_guessing_is_limited(client: TestClient) -> None:
     assert 0 < int(limited.headers["Retry-After"]) <= 900
     other = client.post(f"{AUTH}/login", json={**guess, "email": "bob@example.com"})
     assert other.status_code == 401  # other accounts are unaffected
+
+
+@pytest.fixture
+def change_settings(app: FastAPI) -> Iterator[Callable[..., None]]:
+    """Change settings of the shared application, and put them back afterwards."""
+    original = app.state.settings
+
+    def change(**updates: object) -> None:
+        app.state.settings = original.model_copy(update=updates)
+
+    yield change
+    app.state.settings = original
+
+
+def test_limits_follow_the_visitor_address_only_with_the_proxy_secret(
+    app: FastAPI, change_settings: Callable[..., None]
+) -> None:
+    secret = "s" * 32
+    change_settings(proxy_secret=SecretStr(secret))
+    client = TestClient(app, headers=PAGE_HEADERS)
+    guess = {**ACCOUNT, "password": "wrong password"}
+
+    def attempt(address: str, given: str = secret) -> int:
+        headers = {"X-Client-Address": address, "X-Proxy-Secret": given}
+        return client.post(f"{AUTH}/login", json=guess, headers=headers).status_code
+
+    assert [attempt("203.0.113.1") for _ in range(11)] == [401] * 10 + [429]
+    assert attempt("203.0.113.2") == 401  # another visitor is unaffected
+    # Someone who skips the forwarder cannot escape the limit by inventing addresses.
+    assert [attempt(f"198.51.100.{n}", "guess") for n in range(11)] == [401] * 10 + [429]
+
+
+def test_registration_can_be_closed(app: FastAPI, change_settings: Callable[..., None]) -> None:
+    change_settings(registration_open=False)
+    client = TestClient(app, headers=PAGE_HEADERS)
+    assert client.post(f"{AUTH}/register", json=ACCOUNT).status_code == 403
+
+
+def test_one_user_cannot_flood_the_api(client: TestClient) -> None:
+    token = register(client)
+    statuses = {me(client, token).status_code for _ in range(300)}
+    assert statuses == {200}
+    assert me(client, token).status_code == 429

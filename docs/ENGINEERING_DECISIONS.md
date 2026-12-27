@@ -109,9 +109,9 @@ they cannot be pointed at user data. Visitors choose a fixed scenario and cannot
 restart and would need shared storage if we ran several instances. The backend trusts the visitor
 address forwarded by our proxy only when the request carries a shared secret.
 
-**15a. Behind the Cloudflare forwarder, address-based limits need more work.** Until the forwarded address
-is supported (milestone 6), all visitors through the forwarder would share one limit. This must be done
-before the site goes public.
+**15a. The forwarder passes the visitor's address with a shared secret.** Cloudflare replaces its own address
+header when one of its customers calls another, so the forwarder adds ours. Without the secret, the header is
+ignored. Requests that go straight to the backend share one limit, which cannot affect visitors of the site.
 
 **15b. Registration reveals whether an email has an account.** Avoiding this needs email verification.
 Login does not reveal it, and registration is rate limited.
@@ -147,6 +147,15 @@ internal details.
 
 **18b. Migrations run when the backend container starts.** This suits a single instance. Several
 instances starting together would need a separate migration step.
+
+**18c. Only JSON replies count as success.** A host that is waking up can answer with its own web page and
+status 200. Without this check, the SDK would believe that lost events were delivered.
+
+**18d. Refuse to start with unsafe production settings.** Missing TLS to the database, a missing proxy secret
+or an origin without https stops the backend, instead of running with less protection than expected.
+
+**18e. Pages, although Cloudflare now suggests Workers for new projects.** Pages is still supported and needs no
+extra tool. The forwarder is one standard function, so moving later is small.
 
 ## Benchmark
 

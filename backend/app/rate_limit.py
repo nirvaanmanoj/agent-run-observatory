@@ -1,6 +1,8 @@
 """In-memory rate limits. They suit one server process and reset when it restarts."""
 
+import ipaddress
 import math
+import secrets
 import threading
 import time
 from collections.abc import Callable
@@ -40,4 +42,27 @@ class RateLimiter:
 
 
 def client_address(request: Request) -> str:
-    return request.client.host if request.client else "unknown"
+    """The visitor's address, for limits only.
+
+    Our Cloudflare forwarder sends it in a header. Anyone could send that header, so it counts only
+    together with the secret that the forwarder shares with us. Requests that skip the forwarder
+    share the address of the hosting provider's proxy, and so share one limit.
+    """
+    secret = request.app.state.settings.proxy_secret
+    given = request.headers.get("x-proxy-secret", "")
+    if secret and secrets.compare_digest(given.encode(), secret.get_secret_value().encode()):
+        return network_of(request.headers.get("x-client-address", ""))
+    return "direct " + (request.client.host if request.client else "unknown")
+
+
+def network_of(address: str) -> str:
+    """One home usually controls a whole IPv6 /64 block, so count the block as one visitor."""
+    try:
+        parsed = ipaddress.ip_address(address)
+    except ValueError:
+        return "unknown"
+    if isinstance(parsed, ipaddress.IPv6Address):
+        if parsed.ipv4_mapped:
+            return str(parsed.ipv4_mapped)
+        return str(ipaddress.ip_network((parsed, 64), strict=False))
+    return str(parsed)

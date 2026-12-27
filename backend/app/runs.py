@@ -28,6 +28,7 @@ from app.evaluations import EvaluationOut, evaluate_run, evaluation_history
 from app.models import Event, Run
 from app.projects import Name
 from app.redaction import clean_json, clean_text
+from app.storage import MAX_RUN_BYTES, require_free_space, require_user_quota, size_of
 
 logger = logging.getLogger(__name__)
 
@@ -216,8 +217,12 @@ def register_run(body: NewRun, key: IngestKey, db: DbSession) -> dict[str, uuid.
         count = db.scalar(select(func.count()).where(Run.project_id == key.project_id)) or 0
         if count >= MAX_RUNS_PER_PROJECT:
             raise HTTPException(409, "This project has reached its limit of stored runs.")
+        require_user_quota(db, key.project_id)
+        require_free_space(db)
+        fields = body.model_dump()
         values = {
-            **body.model_dump(),
+            **fields,
+            "stored_bytes": size_of(fields),
             "project_id": key.project_id,
             "expires_at": datetime.now(UTC) + RETENTION,
         }
@@ -249,7 +254,14 @@ def add_events(run_id: uuid.UUID, body: EventBatch, key: IngestKey, db: DbSessio
         ):
             raise HTTPException(409, "A different event already uses one of these sequences.")
         empty = {"output": None, "status": None, "error": None, "duration_ms": None}
-        db.execute(insert(Event), [{**empty, **e.model_dump(), "run_id": run_id} for e in new])
+        rows = [{**empty, **e.model_dump(), "run_id": run_id} for e in new]
+        # A refused batch becomes a visible gap in the trace, and the run can still finish.
+        size = size_of(rows)
+        if run.stored_bytes + size > MAX_RUN_BYTES:
+            raise HTTPException(413, "This run has reached its storage limit.")
+        require_user_quota(db, key.project_id)
+        db.execute(insert(Event), rows)
+        run.stored_bytes += size
         run.last_activity_at = datetime.now(UTC)
         db.commit()
     return Accepted(accepted=len(new), duplicates=len(stored))
@@ -274,6 +286,7 @@ def finish_run(
         run.reported_status = body.status
         for field in ("final_response", "error", "finished_at", "duration_ms"):
             setattr(run, field, getattr(body, field))
+        run.stored_bytes += size_of([body.final_response, body.error])
         run.last_sequence, run.dropped_events = body.last_sequence, body.dropped_events
         run.last_activity_at = datetime.now(UTC)
         db.commit()
@@ -381,6 +394,7 @@ def evaluate_again(run_id: uuid.UUID, project: ManagedProject, db: DbSession) ->
     )
     if db.scalar(still_active):
         raise HTTPException(409, "This run is still in progress.")
+    require_free_space(db)
     return EvaluationOut.of(evaluate_run(db, run))
 
 

@@ -17,7 +17,11 @@ export function fakeServer(handlers: Record<string, Handler>) {
     const answer = handler(body, new Headers(init?.headers));
     if (answer === "offline") throw new TypeError("Failed to fetch");
     const [status, data] = answer;
-    return new Response(status === 204 ? null : JSON.stringify(data ?? {}), { status });
+    if (status === 204) return new Response(null, { status });
+    if (typeof data === "string" && data.startsWith("<")) {
+      return new Response(data, { status, headers: { "Content-Type": "text/html" } });
+    }
+    return Response.json(data ?? {}, { status });
   };
   vi.stubGlobal("fetch", respond);
   return { calls, count: (key: string) => calls.filter((call) => call === key).length };

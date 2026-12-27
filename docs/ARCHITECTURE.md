@@ -153,12 +153,16 @@ Alembic migrations are committed to Git, and CI applies them to an empty Postgre
 |---|---|
 | Request body | 1 MB |
 | Events | 100 per batch, 5,000 per run |
+| Stored data | 3 MB per run, 50 MB per user. At 700 MB in total the server accepts no new runs |
 | Text or JSON field | 16,000 characters; longer values are shortened, not rejected |
 | Projects, active keys, stored runs | 20 per user, 20 per project, 2,000 per project |
 | Criteria versions, evaluations | 1,000 per project, 100 per run |
-| Requests | API key: 600 a minute. Auth routes: 60 a minute per address |
+| Requests | API key: 600 a minute. Logged-in user: 300 a minute. Auth routes: 60 a minute per address |
 | Login attempts | 10 per 15 minutes for one address and email |
 | Registration | 10 an hour per address |
+
+A run that reaches its limit refuses further events but can still finish, so its trace is shown as incomplete.
+An IPv6 address counts as its /64 block.
 
 ### Retention
 

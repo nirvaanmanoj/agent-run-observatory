@@ -80,7 +80,7 @@ async function read(path: string, signal?: AbortSignal): Promise<Response> {
           headers: authorization(),
           signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
         });
-        if (![502, 503, 504].includes(response.status)) return response;
+        if (![502, 503, 504].includes(response.status) && isFromOurApi(response)) return response;
       } catch (error) {
         if (signal?.aborted) throw error;
       }
@@ -100,10 +100,17 @@ async function read(path: string, signal?: AbortSignal): Promise<Response> {
   }
 }
 
+/** A host that is still waking up may answer with a web page of its own, even with status 200. */
+function isFromOurApi(response: Response): boolean {
+  const type = response.headers.get("Content-Type") ?? "";
+  return !response.ok || response.status === 204 || type.startsWith("application/json");
+}
+
 /** Sent once only: if the reply is lost, we cannot know whether the change was made. */
 async function write(method: string, path: string, body: unknown): Promise<Response> {
+  let response: Response;
   try {
-    return await fetch(BASE + path, {
+    response = await fetch(BASE + path, {
       method,
       headers: {
         ...authorization(),
@@ -116,6 +123,10 @@ async function write(method: string, path: string, body: unknown): Promise<Respo
   } catch {
     throw new ApiError(0, "The server did not answer. Check whether the change was made.");
   }
+  if (!isFromOurApi(response)) {
+    throw new ApiError(0, "The server is still waking up. Please try again in a minute.");
+  }
+  return response;
 }
 
 function authorization(): Record<string, string> {

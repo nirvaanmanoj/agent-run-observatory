@@ -31,14 +31,17 @@ class FakeBackend:
                 failure = backend.failures.pop(0) if backend.failures else backend.always
                 if isinstance(failure, int):
                     return self.reply(failure)
+                if failure == "web page":
+                    return self.reply(200, "text/html")
                 backend.store(self.path, body)
                 if failure == "lose reply":  # stored, but the SDK never finds out
                     self.connection.close()
                     return None
                 return self.reply(200)
 
-            def reply(self, status: int) -> None:
+            def reply(self, status: int, content_type: str = "application/json") -> None:
                 self.send_response(status)
+                self.send_header("Content-Type", content_type)
                 if backend.retry_after:
                     self.send_header("Retry-After", backend.retry_after)
                 if status == 307:

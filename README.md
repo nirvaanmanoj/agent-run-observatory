@@ -12,6 +12,7 @@ with recorded evidence, using deterministic rules instead of asking another LLM.
 - [Plan and milestones](docs/PROJECT_PLAN.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Engineering decisions](docs/ENGINEERING_DECISIONS.md)
+- [Deployment guide](docs/DEPLOYMENT.md): Cloudflare Pages, Render and Neon
 - [Development guide](docs/DEVELOPMENT.md): database setup, daily commands, Docker Compose
 
 ## Record an agent

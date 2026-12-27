@@ -33,6 +33,8 @@ class Transport:
         try:
             with self._opener.open(request, timeout=self._timeout) as response:
                 response.read()
+                if response.headers.get_content_type() != "application/json":
+                    return NO_RESPONSE, 0.0  # a web page from a host that is still waking up
                 return response.status, 0.0
         except urllib.error.HTTPError as error:
             with error:

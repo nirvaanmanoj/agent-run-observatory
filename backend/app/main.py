@@ -14,7 +14,7 @@ from app import __version__, analytics, auth, evaluations, projects, runs
 from app.body_limit import LimitBodySize
 from app.config import Settings
 from app.db import make_engine
-from app.dependencies import DbSession
+from app.dependencies import AppSettings, DbSession
 from app.rate_limit import RateLimiter
 
 logger = logging.getLogger(__name__)
@@ -22,9 +22,9 @@ health = APIRouter(prefix="/health", tags=["health"])
 
 
 @health.get("")
-def is_alive() -> dict[str, str]:
+def is_alive(settings: AppSettings) -> dict[str, str]:
     """The process is running. Never touches the database, so hosting checks let it sleep."""
-    return {"status": "ok"}
+    return {"status": "ok", "version": (settings.render_git_commit or "local")[:7]}
 
 
 @health.get("/ready", responses={503: {"description": "The database is unavailable"}})

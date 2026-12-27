@@ -1,0 +1,24 @@
+# The backend on Render. Setup steps are in docs/DEPLOYMENT.md.
+services:
+  - type: web
+    name: agent-run-observatory-api
+    runtime: docker
+    plan: free
+    region: singapore # cannot be changed later; the database should be in the same place
+    branch: main
+    rootDir: backend
+    autoDeployTrigger: checksPass # deploy only after GitHub Actions succeeds
+    healthCheckPath: /api/v1/health # does not touch the database, so the database can sleep
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: SECRET_KEY
+        generateValue: true
+      - key: PROXY_SECRET # copy the generated value to Cloudflare
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: ALLOWED_ORIGINS # a JSON list, such as ["https://example.pages.dev"]
+        sync: false
+      - key: REGISTRATION_OPEN
+        value: "true"

@@ -131,6 +131,7 @@ class Run(Base):
     dropped_events: Mapped[int | None]
     trace_complete: Mapped[bool | None]  # known once the run finishes
     verdict: Mapped[str | None] = mapped_column(String(12))  # copied from the latest evaluation
+    stored_bytes: Mapped[int] = mapped_column(server_default=text("0"))  # see storage.py
     last_activity_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )

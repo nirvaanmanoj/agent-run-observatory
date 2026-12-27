@@ -21,7 +21,7 @@ def make_engine(database_url: str) -> Engine:
         pool_recycle=300,
         pool_size=5,
         max_overflow=5,
-        connect_args={"connect_timeout": 5},
+        connect_args={"connect_timeout": 10},  # a sleeping database needs a moment to wake
     )
 
 

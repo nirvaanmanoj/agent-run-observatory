@@ -38,7 +38,9 @@ def unauthorized() -> HTTPException:
     )
 
 
-def current_user(credentials: Credentials, session: DbSession, settings: AppSettings) -> User:
+def current_user(
+    credentials: Credentials, session: DbSession, settings: AppSettings, limiter: Limiter
+) -> User:
     """Check the token and its login session, so logout takes effect immediately."""
     ids = credentials and read_access_token(
         credentials.credentials, settings.secret_key.get_secret_value()
@@ -46,6 +48,7 @@ def current_user(credentials: Credentials, session: DbSession, settings: AppSett
     if not ids:
         raise unauthorized()
     user_id, session_id = ids
+    limiter.check("user", str(user_id), limit=300, seconds=60)
     user = session.scalar(
         select(User)
         .join(LoginSession, LoginSession.user_id == User.id)
@@ -107,10 +110,13 @@ def managed_project(
     credentials: Credentials,
     session: DbSession,
     settings: AppSettings,
+    limiter: Limiter,
 ) -> Project:
     """The project, for its owner or for one of its "manage" API keys."""
     if key is None:
-        return owned_project(project_id, current_user(credentials, session, settings), session)
+        return owned_project(
+            project_id, current_user(credentials, session, settings, limiter), session
+        )
     project = session.get(Project, project_id) if key.project_id == project_id else None
     if project is None:
         raise HTTPException(404, "Project not found.")

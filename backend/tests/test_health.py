@@ -9,7 +9,10 @@ UNREACHABLE = "postgresql+psycopg://someuser:hunter2@127.0.0.1:1/private_db"
 
 def test_health_works_without_a_database() -> None:
     with TestClient(create_app(make_settings(UNREACHABLE))) as client:
-        assert client.get("/api/v1/health").json() == {"status": "ok"}
+        assert client.get("/api/v1/health").json() == {
+            "status": "ok",
+            "version": "local",
+        }
 
 
 def test_ready_when_the_database_answers(client: TestClient) -> None:

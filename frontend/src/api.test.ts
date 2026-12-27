@@ -67,6 +67,21 @@ test("the server is woken up before the refresh token is used", async () => {
   ]);
 });
 
+test("a web page instead of an API reply means the server is still waking up", async () => {
+  vi.useFakeTimers();
+  let attempts = 0;
+  const server = fakeServer({
+    "GET /health/ready": () => [200, ++attempts === 1 ? "<html>Loading</html>" : {}],
+    "POST /auth/refresh": token("t"),
+    "POST /a": () => [200, "<html>Loading</html>"],
+  });
+  const started = client.start();
+  await vi.advanceTimersByTimeAsync(2_000);
+  await started;
+  expect(server.count("GET /health/ready")).toBe(2);
+  await expect(client.api("POST", "/a")).rejects.toThrow("waking up");
+});
+
 test("reads are retried, but writes are sent only once", async () => {
   vi.useFakeTimers();
   let reads = 0;

@@ -369,3 +369,13 @@ def test_logging_never_contains_the_key(
     with Client("very-private-key", backend.url) as client:
         client.run("t", "a")
     assert "very-private-key" not in caplog.text
+
+
+def test_a_web_page_is_not_mistaken_for_delivery(backend: FakeBackend) -> None:
+    """A host that is waking up may answer 200 with a page of its own."""
+    backend.failures = ["web page", "web page"]
+    with Client("k", backend.url) as client:
+        with client.run("t", "a") as run, run.tool("x"):
+            pass
+        assert client.flush() is True
+    assert backend.is_complete(run.id)

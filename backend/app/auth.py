@@ -143,6 +143,8 @@ def register(
     settings: AppSettings,
     limiter: Limiter,
 ) -> AccessToken:
+    if not settings.registration_open:
+        raise HTTPException(403, "New accounts are closed at the moment.")
     limiter.check("register", client_address(request), limit=10, seconds=3600)
     user = User(email=body.email, password_hash=hash_password(body.password.get_secret_value()))
     db.add(user)
