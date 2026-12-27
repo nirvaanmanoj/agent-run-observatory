@@ -95,3 +95,5 @@ def test_local_setup_creates_a_working_key(
     latest = api.latest_run()
     assert latest is not None
     assert latest["id"] == run.id
+    assert (api.save_criteria(), api.save_criteria()) == (1, 1)
+    assert "Verdict: UNVERIFIED" in local.describe_evaluation(latest["evaluations"][0])

@@ -1,6 +1,7 @@
 """Receive traces from the SDK and read them back."""
 
 import base64
+import logging
 import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any, Literal, Self
@@ -21,9 +22,14 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from app.dependencies import DbSession, IngestKey, ManagedProject
+from app.evaluation.criteria import TaskKey
+from app.evaluation.engine import Verdict
+from app.evaluations import EvaluationOut, evaluate_run, evaluation_history
 from app.models import Event, Run
 from app.projects import Name
 from app.redaction import clean_json, clean_text
+
+logger = logging.getLogger(__name__)
 
 RETENTION = timedelta(days=30)
 ABANDONED_AFTER = timedelta(minutes=15)
@@ -49,7 +55,6 @@ Label = Annotated[
 ]
 Json = Annotated[JsonValue, AfterValidator(lambda v: clean_json(v, MAX_TEXT))]
 Time = Annotated[AwareDatetime, AfterValidator(plausible_time)]
-TaskKey = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9._-]{1,100}$")]
 Milliseconds = Annotated[float, Field(ge=0, le=1e10, allow_inf_nan=False)]
 Count = Annotated[int, Field(ge=0, le=2_000_000_000)]
 
@@ -119,7 +124,8 @@ class RunSummary(BaseModel):
     task: str
     task_key: str | None
     agent_name: str
-    status: str  # the agent's own claim, or "abandoned"; not a verdict
+    status: str  # the agent's own claim, or "abandoned"
+    verdict: Verdict | None  # what the evidence shows; None until the run is evaluated
     started_at: datetime
     finished_at: datetime | None
     duration_ms: float | None
@@ -272,7 +278,22 @@ def finish_run(
         db.commit()
     elif (run.reported_status, run.last_sequence) != (body.status, body.last_sequence):
         raise HTTPException(409, "This run already finished with a different result.")
-    return {"trace_complete": bool(run.trace_complete)}
+    trace_complete = bool(run.trace_complete)
+    if run.verdict is None:
+        evaluate_finished_run(db, run_id, key.project_id)
+    # The verdict is not returned: an agent should not be able to adjust itself to its grade.
+    return {"trace_complete": trace_complete}
+
+
+def evaluate_finished_run(db: Session, run_id: uuid.UUID, project_id: uuid.UUID) -> None:
+    """The result is already saved, so a problem here must not make the SDK report data loss."""
+    try:
+        run = locked_run(db, run_id, project_id)
+        if run.verdict is None:
+            evaluate_run(db, run)
+    except Exception:
+        db.rollback()
+        logger.exception("Could not evaluate run %s", run_id)
 
 
 # --- reading
@@ -298,6 +319,7 @@ def list_runs(
     project: ManagedProject,
     db: DbSession,
     status: Literal["running", "abandoned", "succeeded", "failed"] | None = None,
+    verdict: Verdict | None = None,
     task_key: TaskKey | None = None,
     search: Annotated[str | None, Query(max_length=200)] = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
@@ -307,6 +329,8 @@ def list_runs(
     query = select(Run, displayed_status()).where(Run.project_id == project.id)
     if status:
         query = query.where(displayed_status() == status)
+    if verdict:
+        query = query.where(Run.verdict == verdict.value)
     if task_key:
         query = query.where(Run.task_key == task_key)
     if search and (words := search.replace("\x00", "")):
@@ -344,3 +368,25 @@ def get_run(run_id: uuid.UUID, project: ManagedProject, db: DbSession) -> RunDet
         dropped_events=run.dropped_events,
         events=[EventOut.model_validate(event) for event in events],
     )
+
+
+@read.post("/{run_id}/evaluations")
+def evaluate_again(run_id: uuid.UUID, project: ManagedProject, db: DbSession) -> EvaluationOut:
+    """Use the current criteria. If nothing changed, return the existing evaluation."""
+    run = locked_run(db, run_id, project.id)
+    still_active = select(Run.id).where(
+        Run.id == run_id, Run.reported_status == "running", ~is_abandoned()
+    )
+    if db.scalar(still_active):
+        raise HTTPException(409, "This run is still in progress.")
+    return EvaluationOut.of(evaluate_run(db, run))
+
+
+@read.get("/{run_id}/evaluations")
+def list_evaluations(
+    run_id: uuid.UUID, project: ManagedProject, db: DbSession
+) -> list[EvaluationOut]:
+    """Every evaluation of this run, newest first."""
+    if db.scalar(select(Run.id).where(Run.id == run_id, Run.project_id == project.id)) is None:
+        raise HTTPException(404, "Run not found.")
+    return [EvaluationOut.of(record) for record in evaluation_history(db, run_id)]

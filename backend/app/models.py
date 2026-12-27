@@ -16,7 +16,7 @@ from sqlalchemy import (
     text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
 class Base(DeclarativeBase):
@@ -130,6 +130,7 @@ class Run(Base):
     last_sequence: Mapped[int | None]  # how many events the SDK says it created
     dropped_events: Mapped[int | None]
     trace_complete: Mapped[bool | None]  # known once the run finishes
+    verdict: Mapped[str | None] = mapped_column(String(12))  # copied from the latest evaluation
     last_activity_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
@@ -161,3 +162,56 @@ class Event(Base):
     status: Mapped[str | None] = mapped_column(String(10))
     error: Mapped[str | None]
     duration_ms: Mapped[float | None]
+
+
+class CriteriaVersion(Base):
+    """Append-only. Editing criteria adds a version, so old verdicts can still be explained."""
+
+    __tablename__ = "criteria"
+    __table_args__ = (UniqueConstraint("project_id", "task_key", "version"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    project_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"))
+    task_key: Mapped[str] = mapped_column(String(100))
+    version: Mapped[int]
+    definition: Mapped[Any] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class EvaluationRecord(Base):
+    """Append-only. Evaluating a run again adds a row and never changes an earlier one."""
+
+    __tablename__ = "evaluations"
+    __table_args__ = (
+        UniqueConstraint("run_id", "number"),
+        CheckConstraint(
+            "verdict IN ('verified', 'unsupported', 'failed', 'unverified')", name="verdict"
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    run_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("runs.id", ondelete="CASCADE"))
+    number: Mapped[int]  # 1, 2, 3... for each run
+    verdict: Mapped[str] = mapped_column(String(12))
+    reason: Mapped[str]
+    reported_status: Mapped[str] = mapped_column(String(10))  # the agent's claim at that moment
+    criteria_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("criteria.id"), index=True)
+    engine_version: Mapped[int]
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    criteria: Mapped[CriteriaVersion | None] = relationship()
+    findings: Mapped[list["FindingRecord"]] = relationship(order_by="FindingRecord.position")
+
+
+class FindingRecord(Base):
+    __tablename__ = "findings"
+
+    evaluation_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("evaluations.id", ondelete="CASCADE"), primary_key=True
+    )
+    position: Mapped[int] = mapped_column(primary_key=True)
+    rule: Mapped[str] = mapped_column(String(50))
+    severity: Mapped[str] = mapped_column(String(10))
+    effect: Mapped[str] = mapped_column(String(20))
+    message: Mapped[str]
+    events: Mapped[Any] = mapped_column(JSONB)  # [{"event_id": ..., "sequence": ...}]

@@ -18,6 +18,21 @@ expose the gap, and the verdict becomes `unverified`.
 **4. Evaluations and criteria are append-only.** Re-evaluating adds a row, and editing criteria adds
 a version. Old verdicts stay explainable. The cost is extra storage, limited by retention.
 
+**4a. Rules state effects; one function decides the verdict.** Rules stay independent and the policy is
+readable in one place. The cost is that a rule cannot invent a new kind of verdict on its own.
+
+**4b. Loops, repeats and tool failures do not change the verdict.** They show how well the agent worked,
+not whether it succeeded. An agent that wastes calls but proves its result is still `verified`.
+
+**4c. Unreadable is not the same as wrong.** A redacted, shortened or uncaptured value gives `unverified`.
+Calls whose content we cannot see are never counted as repeats.
+
+**4d. A silent run is `unverified`, not `failed`.** This changes the first plan. A crash the SDK sees is
+reported as `failed`, but silence may only mean a lost connection.
+
+**4e. Repeats and loops are not joined across gaps.** Lost events may have been the reason for repeating.
+The cost is that some real loops in incomplete traces go unreported.
+
 ## Data collection
 
 **5. Drop events when the queue is full, rather than block.** The host agent matters more than its
@@ -137,7 +152,10 @@ median and never asserted.
 **21. State what the benchmark does not show.** The agents are scripted and the flawed one is designed
 to fail. The results show whether Agent Run Observatory detects known problems, not how real LLM agents perform.
 
-## Known limit
+## Known limits
 
 Evidence comes from traces sent by the instrumented program. Agent Run Observatory catches agents that are wrong
 or overconfident. It cannot catch a developer who deliberately sends fabricated traces.
+
+A verdict is only as good as its criteria. For example, "all tests pass" does not notice an agent that
+weakened the tests. The benchmark's independent checker will measure such cases.

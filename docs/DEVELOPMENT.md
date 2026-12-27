@@ -53,10 +53,11 @@ Backend tests **erase** the database in `TEST_DATABASE_URL`, and refuse any name
 
 With the database and API running:
 
-1. `.venv\Scripts\python -m examples.local setup` creates a local account and saves an API key in `.env`.
+1. `.venv\Scripts\python -m examples.local setup` creates a local account, saves an API key in `.env`
+   and stores the success criteria.
 2. `.venv\Scripts\python -m examples.repair_agent` repairs a copy of a small broken project and sends
    the trace.
-3. `.venv\Scripts\python -m examples.local show` prints the trace.
+3. `.venv\Scripts\python -m examples.local show` prints the trace, verdict and findings.
 
 `backend/app/redaction.py` and the SDK's `_redaction.py` must stay identical. A test checks this.
 

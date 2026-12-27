@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.exc import OperationalError, TimeoutError
 
-from app import __version__, auth, projects, runs
+from app import __version__, auth, evaluations, projects, runs
 from app.body_limit import LimitBodySize
 from app.config import Settings
 from app.db import make_engine
@@ -80,6 +80,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(health, prefix="/api/v1")
     app.include_router(auth.router, prefix="/api/v1")
     app.include_router(projects.router, prefix="/api/v1")
+    app.include_router(evaluations.router, prefix="/api/v1")
     app.include_router(runs.ingest, prefix="/api/v1")
     app.include_router(runs.read, prefix="/api/v1")
     return app

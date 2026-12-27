@@ -2,15 +2,15 @@
 
 Record what a Python AI agent does, then check whether it really achieved its goal.
 
-**An agent claiming success does not mean the task succeeded.** This project will compare the claim
+**An agent claiming success does not mean the task succeeded.** This project compares the claim
 with recorded evidence, using deterministic rules instead of asking another LLM.
 
-> **Status: early development.** The Python SDK sends traces, and the backend stores and returns them.
-> There is no evaluation or dashboard yet, so nothing judges a trace. "Agent Run Observatory" is a temporary name.
+> **Status: early development.** The Python SDK sends traces, and the backend stores and evaluates them.
+> There is no dashboard yet, only the API. "Agent Run Observatory" is a temporary name.
 
 - [Current status](PROJECT_STATUS.md)
 - [Plan and milestones](docs/PROJECT_PLAN.md)
-- [Proposed architecture](docs/ARCHITECTURE.md)
+- [Architecture](docs/ARCHITECTURE.md)
 - [Engineering decisions](docs/ENGINEERING_DECISIONS.md)
 - [Development guide](docs/DEVELOPMENT.md): database setup, daily commands, Docker Compose
 
@@ -37,6 +37,29 @@ reported as a gap in the trace. The SDK uses only Python's standard library.
 
 [examples/repair_agent](examples/repair_agent) is a working agent that finds and fixes a bug by editing
 code and running tests. The [development guide](docs/DEVELOPMENT.md) shows how to run it.
+
+## Say what success means
+
+```json
+{
+  "evidence": [{
+    "description": "All tests pass after the last edit",
+    "step": "run_tests",
+    "after": "write_file",
+    "check": { "path": "passed", "equals": true }
+  }]
+}
+```
+
+| Verdict | Meaning |
+|---|---|
+| `verified` | The trace is complete and contains the required proof |
+| `unsupported` | The agent claimed success, but the proof is missing or shows the opposite |
+| `failed` | The agent reported failure or ran too long |
+| `unverified` | We cannot know: no criteria, or part of the trace is missing |
+
+Every problem found is explained and points to the events that show it. Repeated calls, loops and tool
+failures are reported too. See [the rules](docs/ARCHITECTURE.md#evaluation).
 
 ## Set up on Windows
 

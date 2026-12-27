@@ -9,6 +9,7 @@ from pydantic import BaseModel, BeforeValidator, ConfigDict, StringConstraints
 from sqlalchemy import func, select
 
 from app.dependencies import CurrentUser, DbSession, OwnedProject
+from app.evaluation.criteria import without_null_characters
 from app.models import ApiKey, Project
 from app.security import API_KEY_PREFIX, hash_token, new_token
 
@@ -16,11 +17,6 @@ MAX_PROJECTS = 20
 MAX_ACTIVE_KEYS = 20
 
 router = APIRouter(prefix="/projects", tags=["projects"])
-
-
-def without_null_characters(value: object) -> object:
-    """PostgreSQL cannot store them. Runs before the length checks."""
-    return value.replace("\x00", "") if isinstance(value, str) else value
 
 
 Name = Annotated[

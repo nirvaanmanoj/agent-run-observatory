@@ -41,7 +41,7 @@ def test_every_project_route_hides_other_peoples_projects(app: FastAPI, client: 
         "invalid token": (bearer("abc"), 401),
     }
     routes = project_routes(app)
-    assert len(routes) >= 6
+    assert len(routes) >= 11
     for method, path in routes:
         for who, (headers, expected) in outsiders.items():
             status = call(client, method, path, adas, headers)

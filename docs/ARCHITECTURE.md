@@ -1,8 +1,8 @@
 # Architecture
 
 Status: **partly built.** Built: health checks, login sessions, projects, API keys, trace ingestion,
-listing and reading runs, the SDK and one example agent. Planned: criteria, evaluations, analytics, benchmarks, the demo
-routes and the dashboard, including its side of the login design.
+listing and reading runs, the SDK, one example agent, criteria and evaluations. Planned: analytics,
+benchmarks, the demo routes and the dashboard, including its side of the login design.
 Reasons for these choices are in `ENGINEERING_DECISIONS.md`.
 
 ## Overview
@@ -55,7 +55,7 @@ could exit with events undelivered. The SDK logs this, and our examples use a lo
 ## Events
 
 A trace is an append-only list of `step_started` and `step_finished` events. One pure function
-turns events into the step tree used by both the dashboard and the evaluators.
+(`evaluation/trace.py`) pairs them into steps and lists the gaps for the evaluators.
 
 - **Identity:** the SDK gives every event a UUID. `(run_id, event_id)` is unique, so a retry is
   ignored safely.
@@ -71,11 +71,62 @@ turns events into the step tree used by both the dashboard and the evaluators.
 |---|---|
 | `verified` | Complete trace, all required evidence present, nothing contradicts it |
 | `unsupported` | Success was claimed, but evidence is missing from a complete trace, or recorded evidence contradicts it |
-| `failed` | The agent reported failure, crashed or timed out |
-| `unverified` | No criteria exist, or an incomplete trace makes the result unknowable |
+| `failed` | The agent reported failure (which includes a crash the SDK saw), or exceeded its time limit |
+| `unverified` | No criteria require proof, the run never reported a result, or the proof is lost or unreadable |
 
 An incomplete trace is never `verified`, and missing evidence in one is never held against the
-agent. Runs that stop sending events without finishing are shown as `abandoned`.
+agent. Runs that stop sending events without finishing are shown as `abandoned`. If evaluated, they are
+`unverified`: silence does not show whether the agent or only its connection stopped.
+
+## Evaluation
+
+```
+trace + criteria -> rules (independent functions) -> findings -> one verdict function
+```
+
+`backend/app/evaluation` has no database, network or clock access. Each rule returns findings with a
+message, the events that support it, and an *effect*. Only the effects decide the verdict, so a new rule
+is one function added to `RULES`.
+
+| Rule | Reports | Effect |
+|---|---|---|
+| `incomplete_trace` | Sequence gaps, dropped events, no final result | unknown |
+| `missing_evidence` | Required proof is absent, or older than the last change | unproven; unknown if events are missing or the value is unreadable |
+| `contradicting_evidence` | The last relevant result is negative | contradicts; unknown if later events are missing |
+| `missing_step`, `wrong_order` | Expected steps did not succeed, or not in order | unproven; unknown if events are missing |
+| `too_slow` | Time limit exceeded | too slow |
+| `tool_failure`, `repeated_calls`, `loop`, `too_many_calls` | How well the agent worked | none |
+| `unsupported_claim`, `unexpected_failure_report` | The claim and the evidence disagree; added after the verdict | none |
+
+The first matching line gives the verdict:
+
+1. No result reported: `unverified`
+2. The agent reported failure: `failed`
+3. Too slow: `failed`
+4. Contradicted, or unproven in a complete trace: `unsupported`
+5. Incomplete trace, no proof required, or proof unknown: `unverified`
+6. Otherwise: `verified`
+
+### Criteria
+
+Criteria belong to a project and a `task_key`. Unknown fields are rejected, so a typo cannot silently
+disable a check. Example: `examples/repair_agent/criteria.json`.
+
+| Field | Meaning |
+|---|---|
+| `expected_steps`, `in_order` | Steps that must succeed (`name`, `min_count`), optionally in this order |
+| `evidence` | The last run of `step`, after the last run of `after`, must pass `check` |
+| `check` | `path` into the output, and one of `equals`, `contains`, `at_least`, `at_most` |
+| `max_duration_ms` | Time limit |
+| `max_tool_calls`, `max_identical_calls`, `max_loop_cycles` | Defaults 200, 2 and 2 |
+| `state_changing_tools` | A repeat after one of these is reasonable. If empty, any different call counts |
+| `may_repeat` | Tools that may repeat freely, such as polling |
+
+### History
+
+`finish` evaluates the run after saving it, so an evaluator error cannot lose the run. The SDK is not
+told the verdict. Editing criteria adds a version and changes no old result. `POST .../evaluations`
+evaluates again with the current criteria and adds a row only if something changed.
 
 ## Database
 
@@ -104,6 +155,7 @@ Alembic migrations are committed to Git, and CI applies them to an empty Postgre
 | Events | 100 per batch, 5,000 per run |
 | Text or JSON field | 16,000 characters; longer values are shortened, not rejected |
 | Projects, active keys, stored runs | 20 per user, 20 per project, 2,000 per project |
+| Criteria versions, evaluations | 1,000 per project, 100 per run |
 | Requests | API key: 600 a minute. Auth routes: 60 a minute per address |
 | Login attempts | 10 per 15 minutes for one address and email |
 | Registration | 10 an hour per address |
@@ -125,7 +177,7 @@ runs per project also protect the 1 GB database.
 | Endpoint | Access |
 |---|---|
 | `POST /runs`, `POST /runs/{id}/events`, `POST /runs/{id}/finish` | API key: `ingest` or `manage` |
-| `PUT /projects/{id}/criteria/{task_key}` | Owner, or API key: `manage` |
+| `GET /projects/{id}/criteria`; `GET` (all versions) and `PUT /projects/{id}/criteria/{task_key}` | Owner, or API key: `manage` |
 | `GET /projects/{id}/runs`, `/runs/{run_id}`, `/analytics/...`, `/benchmarks` | Owner, or API key: `manage` |
 | `POST` and `GET /projects/{id}/runs/{run_id}/evaluations` | Owner, or API key: `manage` |
 | `/projects`, `/projects/{id}/api-keys` (create, list, revoke) | Owner |

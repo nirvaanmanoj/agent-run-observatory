@@ -1,7 +1,8 @@
 """Try the examples against a local server, until the dashboard exists.
 
-python -m examples.local setup   create or log in to an account, and save an API key in .env
-python -m examples.local show    print the most recent trace
+python -m examples.local setup   create or log in to an account, save an API key in .env and store
+                                 the success criteria for the repair agent
+python -m examples.local show    print the most recent trace and its evaluation
 """
 
 import getpass
@@ -16,6 +17,8 @@ from typing import Any
 
 ENV_FILE = Path(__file__).resolve().parents[1] / ".env"
 PROJECT = "Examples"
+TASK_KEY = "repair-failing-test"
+CRITERIA_FILE = Path(__file__).parent / "repair_agent" / "criteria.json"
 
 
 def load_env(path: Path = ENV_FILE) -> None:
@@ -68,10 +71,33 @@ class Api:
         path = f"/projects/{self.project()}/api-keys"
         return self.call("POST", path, {"name": "local examples"})["key"]
 
+    def save_criteria(self) -> int:
+        """Return the version number. Saving unchanged criteria does not add a version."""
+        path = f"/projects/{self.project()}/criteria/{TASK_KEY}"
+        return self.call("PUT", path, json.loads(CRITERIA_FILE.read_text("utf-8")))["version"]
+
     def latest_run(self) -> dict[str, Any] | None:
+        """The newest run, with its evaluations added."""
         path = f"/projects/{self.project()}/runs"
         runs = self.call("GET", f"{path}?limit=1")["runs"]
-        return self.call("GET", f"{path}/{runs[0]['id']}") if runs else None
+        if not runs:
+            return None
+        run = f"{path}/{runs[0]['id']}"
+        return {**self.call("GET", run), "evaluations": self.call("GET", f"{run}/evaluations")}
+
+
+def describe_evaluation(evaluation: dict[str, Any]) -> str:
+    version = evaluation["criteria_version"]
+    lines = [
+        f"Verdict: {evaluation['verdict'].upper()} - {evaluation['reason']}",
+        f"         evaluation {evaluation['number']}, "
+        + (f"criteria version {version}" if version else "no criteria"),
+    ]
+    for finding in evaluation["findings"]:
+        events = ", ".join(str(ref["sequence"]) for ref in finding["events"])
+        lines.append(f"  [{finding['severity']}] {finding['rule']}: {finding['message']}")
+        lines.append(f"      events: {events or 'none'}")
+    return "\n".join(lines)
 
 
 def describe(run: dict[str, Any]) -> str:
@@ -109,11 +135,18 @@ def main(command: str) -> None:
         new = input("Create a new account? [y/N] ").strip().lower() == "y"
         api.log_in(email, password, register=new)
         save_key(api.new_key())
-        print("Saved a new API key in .env. Next: python -m examples.repair_agent")
+        print("Saved a new API key in .env.")
+        print(f"Saved success criteria for {TASK_KEY}, version {api.save_criteria()}.")
+        print("Next: python -m examples.repair_agent")
     else:
         api.log_in(email, password, register=False)
         run = api.latest_run()
-        print(describe(run) if run else "No runs yet.")
+        if run is None:
+            print("No runs yet.")
+            return
+        print(describe(run))
+        for evaluation in run["evaluations"][:1]:
+            print("", describe_evaluation(evaluation), sep="\n")
 
 
 if __name__ == "__main__":

@@ -57,11 +57,15 @@ class Setup:
         key = new_key(client, self._owner, self._project)
         self.key = key["Authorization"].removeprefix("Bearer ")
 
-    def trace(self, run_id: str) -> dict[str, Any]:
-        url = f"/api/v1/projects/{self._project}/runs/{run_id}"
-        response = self._client.get(url, headers=self._owner)
+    def call(self, method: str, path: str, body: object = None) -> Any:  # noqa: ANN401
+        """Call a route of this project as its owner."""
+        url = f"/api/v1/projects/{self._project}{path}"
+        response = self._client.request(method, url, json=body, headers=self._owner)
         assert response.status_code == 200, response.text
         return response.json()
+
+    def trace(self, run_id: str) -> dict[str, Any]:
+        return self.call("GET", f"/runs/{run_id}")
 
 
 @pytest.fixture

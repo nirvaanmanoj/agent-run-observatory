@@ -1,0 +1,14 @@
+{
+  "expected_steps": [{ "name": "search" }, { "name": "write_file" }],
+  "in_order": true,
+  "evidence": [
+    {
+      "description": "All tests pass after the last edit",
+      "step": "run_tests",
+      "after": "write_file",
+      "check": { "path": "passed", "equals": true }
+    }
+  ],
+  "max_duration_ms": 120000,
+  "state_changing_tools": ["write_file"]
+}
