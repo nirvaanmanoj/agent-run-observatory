@@ -10,7 +10,8 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.exc import OperationalError, TimeoutError
 
-from app import __version__, auth, projects
+from app import __version__, auth, projects, runs
+from app.body_limit import LimitBodySize
 from app.config import Settings
 from app.db import make_engine
 from app.dependencies import DbSession
@@ -71,6 +72,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.engine = make_engine(settings.database_url.get_secret_value())
     app.state.settings = settings
     app.state.rate_limiter = RateLimiter()
+    app.add_middleware(LimitBodySize)
     app.middleware("http")(prevent_caching)
     app.add_exception_handler(RequestValidationError, invalid_request)
     app.add_exception_handler(OperationalError, database_unavailable)
@@ -78,4 +80,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(health, prefix="/api/v1")
     app.include_router(auth.router, prefix="/api/v1")
     app.include_router(projects.router, prefix="/api/v1")
+    app.include_router(runs.ingest, prefix="/api/v1")
+    app.include_router(runs.read, prefix="/api/v1")
     return app

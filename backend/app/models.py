@@ -2,8 +2,20 @@
 
 import uuid
 from datetime import datetime
+from typing import Any
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, MetaData, String, func, text
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    MetaData,
+    String,
+    UniqueConstraint,
+    func,
+    text,
+)
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -91,3 +103,61 @@ class ApiKey(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class Run(Base):
+    """One agent execution. "reported_status" is only what the agent claims."""
+
+    __tablename__ = "runs"
+    __table_args__ = (
+        CheckConstraint("reported_status IN ('running', 'succeeded', 'failed')", name="status"),
+        Index(None, "project_id", "started_at", "id"),
+        Index(None, "project_id", "task_key"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)  # chosen by the SDK
+    project_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"))
+    task: Mapped[str]
+    task_key: Mapped[str | None] = mapped_column(String(100))  # links the run to its criteria
+    agent_name: Mapped[str] = mapped_column(String(100))
+    agent_config: Mapped[Any] = mapped_column(JSONB)
+    reported_status: Mapped[str] = mapped_column(String(10), server_default="running")
+    final_response: Mapped[str | None]
+    error: Mapped[str | None]
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    duration_ms: Mapped[float | None]
+    last_sequence: Mapped[int | None]  # how many events the SDK says it created
+    dropped_events: Mapped[int | None]
+    trace_complete: Mapped[bool | None]  # known once the run finishes
+    last_activity_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+
+
+class Event(Base):
+    """Append-only. "sequence" is the only ordering; clocks are for display."""
+
+    __tablename__ = "events"
+    __table_args__ = (
+        UniqueConstraint("run_id", "sequence"),
+        CheckConstraint("type IN ('step_started', 'step_finished')", name="type"),
+    )
+
+    run_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("runs.id", ondelete="CASCADE"), primary_key=True
+    )
+    event_id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    sequence: Mapped[int]
+    type: Mapped[str] = mapped_column(String(20))
+    step_id: Mapped[uuid.UUID]
+    parent_step_id: Mapped[uuid.UUID | None]  # not a foreign key: a child may arrive first
+    kind: Mapped[str] = mapped_column(String(10))
+    name: Mapped[str] = mapped_column(String(220))
+    occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    input: Mapped[Any] = mapped_column(JSONB(none_as_null=True), nullable=True)
+    output: Mapped[Any] = mapped_column(JSONB(none_as_null=True), nullable=True)
+    status: Mapped[str | None] = mapped_column(String(10))
+    error: Mapped[str | None]
+    duration_ms: Mapped[float | None]

@@ -6,6 +6,7 @@ from app.config import ENV_FILE, Settings
 from app.db import make_engine
 from app.main import create_app
 from app.migrate import alembic_config
+from app.rate_limit import RateLimiter
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -45,19 +46,27 @@ def make_settings(database_url: str, **overrides: object) -> Settings:
     return Settings(_env_file=None, **values)
 
 
+@pytest.fixture(scope="session")
+def shared_app(engine: Engine, database_url: str) -> Iterator[FastAPI]:
+    """One application for all tests, because opening database connections is slow."""
+    app = create_app(make_settings(database_url))
+    yield app
+    app.state.engine.dispose()
+
+
 @pytest.fixture
-def app(engine: Engine, database_url: str) -> FastAPI:
-    """The real application on an empty database."""
+def app(shared_app: FastAPI, engine: Engine) -> FastAPI:
+    """The real application with empty tables and fresh rate limits."""
     with engine.begin() as connection:
-        connection.execute(text("TRUNCATE users CASCADE"))
-    return create_app(make_settings(database_url))
+        connection.execute(text("DELETE FROM users"))  # everything else cascades
+    shared_app.state.rate_limiter = RateLimiter()
+    return shared_app
 
 
 @pytest.fixture
-def client(app: FastAPI) -> Iterator[TestClient]:
+def client(app: FastAPI) -> TestClient:
     """A browser showing our dashboard."""
-    with TestClient(app, headers=PAGE_HEADERS) as client:
-        yield client
+    return TestClient(app, headers=PAGE_HEADERS)
 
 
 Headers = dict[str, str]

@@ -138,25 +138,23 @@ def test_reuse_does_not_end_other_logins(client: TestClient) -> None:
 
 
 def test_two_simultaneous_refreshes_cannot_both_win(app: FastAPI, engine: Engine) -> None:
-    with TestClient(app, headers=PAGE_HEADERS) as client:
-        register(client)
-        cookie = client.cookies["refresh"]
-        client.cookies.clear()
-        start = threading.Barrier(2)
-        statuses: list[int] = []
+    client = TestClient(app, headers=PAGE_HEADERS)
+    register(client)
+    cookie = client.cookies["refresh"]
+    client.cookies.clear()
+    start = threading.Barrier(2)
+    statuses: list[int] = []
 
-        def attempt() -> None:
-            start.wait()
-            response = client.post(
-                f"{AUTH}/refresh", json={}, headers={"Cookie": f"refresh={cookie}"}
-            )
-            statuses.append(response.status_code)
+    def attempt() -> None:
+        start.wait()
+        response = client.post(f"{AUTH}/refresh", json={}, headers={"Cookie": f"refresh={cookie}"})
+        statuses.append(response.status_code)
 
-        threads = [threading.Thread(target=attempt) for _ in range(2)]
-        for thread in threads:
-            thread.start()
-        for thread in threads:
-            thread.join()
+    threads = [threading.Thread(target=attempt) for _ in range(2)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
     assert sorted(statuses) == [200, 401]
     with Session(engine) as db:
         assert db.scalars(select(LoginSession.revoked_reason)).one() == "token_reuse"
@@ -237,8 +235,8 @@ def test_other_sites_cannot_use_auth_routes(
 
 
 def test_missing_origin_is_rejected(app: FastAPI) -> None:
-    with TestClient(app, headers={"X-Requested-With": "XMLHttpRequest"}) as client:
-        assert client.post(f"{AUTH}/refresh", json={}).status_code == 403
+    client = TestClient(app, headers={"X-Requested-With": "XMLHttpRequest"})
+    assert client.post(f"{AUTH}/refresh", json={}).status_code == 403
 
 
 def test_blocked_request_does_not_use_up_the_token(client: TestClient) -> None:

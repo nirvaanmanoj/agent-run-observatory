@@ -5,8 +5,8 @@ Record what a Python AI agent does, then check whether it really achieved its go
 **An agent claiming success does not mean the task succeeded.** This project will compare the claim
 with recorded evidence, using deterministic rules instead of asking another LLM.
 
-> **Status: early development.** The backend starts, connects to PostgreSQL and reports its health.
-> There is no trace collection, SDK or dashboard yet. "Agent Run Observatory" is a temporary name.
+> **Status: early development.** The backend API supports accounts, projects, API keys, and storing and
+> reading traces. There is no SDK, evaluation or dashboard yet. "Agent Run Observatory" is a temporary name.
 
 - [Current status](PROJECT_STATUS.md)
 - [Plan and milestones](docs/PROJECT_PLAN.md)

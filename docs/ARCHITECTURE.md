@@ -1,7 +1,8 @@
 # Architecture
 
-Status: **mostly proposed design.** Built so far: the FastAPI app, health checks, database connection
-handling, and the `users` and `projects` tables. Everything else is planned.
+Status: **partly built.** Built: health checks, login sessions, projects, API keys, trace ingestion,
+and listing and reading runs. Planned: the SDK, criteria, evaluations, analytics, benchmarks, the demo
+routes and the dashboard, including its side of the login design.
 Reasons for these choices are in `ENGINEERING_DECISIONS.md`.
 
 ## Overview
@@ -86,6 +87,18 @@ agent. Runs that stop sending events without finishing are shown as `abandoned`.
 
 Benchmark runs are ordinary `runs` with a `benchmark_id` and an independent check result.
 Alembic migrations are committed to Git, and CI applies them to an empty PostgreSQL database.
+
+### Limits
+
+| Limit | Value |
+|---|---|
+| Request body | 1 MB |
+| Events | 100 per batch, 5,000 per run |
+| Text or JSON field | 16,000 characters; longer values are shortened, not rejected |
+| Projects, active keys, stored runs | 20 per user, 20 per project, 2,000 per project |
+| Requests | API key: 600 a minute. Auth routes: 60 a minute per address |
+| Login attempts | 10 per 15 minutes for one address and email |
+| Registration | 10 an hour per address |
 
 ### Retention
 

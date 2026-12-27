@@ -30,6 +30,10 @@ keeps small.
 **7. Redact in the SDK and again in the backend.** Pattern matching reduces risk but cannot catch
 every secret, so capturing inputs and outputs can also be turned off.
 
+**7a. Shorten large values rather than reject them.** Refusing a batch because one output is long would
+lose the other events and make the trace incomplete. Redaction runs before shortening, so a cut can
+never leave part of a secret unrecognised.
+
 ## Security
 
 **8. Passwords are hashed with Argon2id** using a maintained library.
@@ -70,6 +74,13 @@ they cannot be pointed at user data. Visitors choose a fixed scenario and cannot
 **15. Rate limits are kept in memory.** This suits one instance and avoids Redis. Limits reset on
 restart and would need shared storage if we ran several instances. The backend trusts the visitor
 address forwarded by our proxy only when the request carries a shared secret.
+
+**15a. Behind the Cloudflare forwarder, address-based limits need more work.** Until the forwarded address
+is supported (milestone 6), all visitors through the forwarder would share one limit. This must be done
+before the site goes public.
+
+**15b. Registration reveals whether an email has an account.** Avoiding this needs email verification.
+Login does not reveal it, and registration is rate limited.
 
 **Not in the MVP:** email verification, self-service password reset, teams and roles.
 

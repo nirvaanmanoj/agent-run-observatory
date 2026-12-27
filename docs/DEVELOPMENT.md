@@ -41,6 +41,7 @@ the data folder to your own account if you share it.
 | Install or update packages | `.venv\Scripts\python -m pip install -e "backend[dev]" -e "sdk[dev]"` |
 | Apply migrations | `.venv\Scripts\python -m app.migrate` |
 | Run the API | `.venv\Scripts\uvicorn app.main:create_app --factory --reload` |
+| Create a `SECRET_KEY` | `python -c "import secrets; print(secrets.token_urlsafe(48))"` |
 | Backend tests | `.venv\Scripts\python -m pytest backend` |
 | SDK tests | `.venv\Scripts\python -m pytest sdk` |
 | Lint and format | `.venv\Scripts\ruff check .` and `.venv\Scripts\ruff format .` |
@@ -59,6 +60,6 @@ A test fails if the models and migrations disagree.
 
 ## Docker Compose (optional)
 
-Set `COMPOSE_DB_PASSWORD` in `.env`, then run `docker compose up --build`. It starts PostgreSQL and the
+Set `COMPOSE_DB_PASSWORD` and `SECRET_KEY` in `.env`, then run `docker compose up --build`. It starts PostgreSQL and the
 backend, and applies migrations. The API is available only on this computer, and the database only to
 the backend container. The dashboard joins Compose in milestone 5.
