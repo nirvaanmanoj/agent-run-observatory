@@ -9,16 +9,21 @@ defined success criteria with deterministic rules, and shows the results in a we
 
 ## Where we are
 
-**Milestones 0 and 1 are complete and verified in CI.** Milestone 2 has not started.
+**Milestones 0, 1 and 2 are complete and verified in CI.** Milestone 3 has not started.
 
-- Milestone 1 added: FastAPI app, settings, connection recovery, first migration, Compose, CI jobs
-- Not started: milestones 2-10 (accounts, ingestion, SDK, evaluators, dashboard and so on)
+- Built: accounts and login sessions, projects, API keys, trace ingestion, listing and reading runs
+- Not started: milestones 3-10 (SDK, evaluators, dashboard, deployment, benchmark and so on)
 - Deployment: none, no URLs
 
-Database: `users`, `projects` (tables only, no endpoints). Full design in `docs/ARCHITECTURE.md`.
-API: `GET /api/v1/health` (never touches the database), `GET /api/v1/health/ready`.
-Environment variables: `DATABASE_URL`, `TEST_DATABASE_URL`, `COMPOSE_DB_PASSWORD` (Compose only),
-`POSTGRES_ADMIN_PASSWORD` (local administrator, unused by the app).
+Database: `users`, `sessions`, `refresh_tokens`, `projects`, `api_keys`, `runs`, `events`.
+Migrations 0001-0004. Planned tables are in `docs/ARCHITECTURE.md`.
+
+API under `/api/v1`: `/health`, `/health/ready`, `/auth/{register,login,refresh,logout,me}`,
+`/projects`, `/projects/{id}/api-keys`, `/projects/{id}/runs`, and for the SDK `POST /runs`,
+`/runs/{id}/events`, `/runs/{id}/finish`.
+
+Environment variables: `DATABASE_URL`, `SECRET_KEY`, `ENVIRONMENT`, `ALLOWED_ORIGINS`,
+`TEST_DATABASE_URL`, `COMPOSE_DB_PASSWORD` (Compose only), `POSTGRES_ADMIN_PASSWORD` (unused by the app).
 
 ## Important files
 
@@ -26,14 +31,16 @@ Environment variables: `DATABASE_URL`, `TEST_DATABASE_URL`, `COMPOSE_DB_PASSWORD
 - `docs/ARCHITECTURE.md`: schema, API, SDK and login session design
 - `docs/ENGINEERING_DECISIONS.md`: choices and trade-offs
 - `docs/DEVELOPMENT.md`: setup and daily commands
-- `backend/app`: `main.py`, `config.py`, `db.py`, `models.py`, `migrate.py`, `migrations/`
+- `backend/app`: `main.py`, `config.py`, `db.py`, `models.py`, `migrations/`; `auth.py`, `security.py`,
+  `rate_limit.py`; `dependencies.py` (who may call what); `projects.py`; `runs.py`, `redaction.py`
 - `sdk/src/agent_run_observatory`, `frontend/src`: empty packages with smoke tests
 - `scripts/db.ps1`: start and stop local PostgreSQL. `compose.yaml`: database and backend
 - `.github/workflows/ci.yml`: lint, tests, frontend build, Compose recovery and persistence test
 
 ## Tests
 
-Passing locally and in CI on 2026-12-27: backend (11), SDK (1), frontend (1), all linting, type check, build.
+Passing locally and in CI on 2026-12-27: backend (146), SDK (1), frontend (1), all linting, type check,
+build. Backend tests take about 30 seconds.
 CI also checks that Compose recovers from a database restart and keeps its data. Checked by hand: one running app process recovered from a database stop, restart and crash.
 
 Known warning: Starlette deprecates `httpx` in its test client in favour of `httpx2`. Harmless for now.
@@ -62,5 +69,6 @@ None.
 
 ## Next steps
 
-1. Get the user's go-ahead for milestone 2, including its new Python packages (password hashing).
-2. Milestone 2: accounts and login sessions, projects, API keys, trace ingestion and retrieval.
+1. Milestone 3: Python SDK (bounded queue, retries, `flush`, `close`, context managers, redaction) and
+   the first example agent. The SDK must keep batches under 1 MB, 100 events and 5,000 events per run.
+2. Before milestone 6 goes public: support the visitor address forwarded by the proxy in rate limits.
