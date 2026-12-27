@@ -9,19 +9,20 @@ defined success criteria with deterministic rules, and shows the results in a we
 
 ## Where we are
 
-**Milestones 0 to 3 are complete and verified in CI.** Milestone 4 has not started and needs the
-user's confirmation first.
+**Milestones 0 to 4 are complete and verified in CI.** Milestone 5 has not started and needs the
+user's review of milestone 4 first.
 
 - Built: accounts and login sessions, projects, API keys, trace ingestion, listing and reading runs,
-  the Python SDK, one example agent
-- Not started: milestones 4-10 (evaluators, dashboard, deployment, benchmark and so on)
+  the Python SDK, one example agent, versioned success criteria, deterministic evaluation with history
+- Not started: milestones 5-10 (dashboard, deployment, benchmark and so on)
 - Deployment: none, no URLs
 
-Database: `users`, `sessions`, `refresh_tokens`, `projects`, `api_keys`, `runs`, `events`.
-Migrations 0001-0004. Planned tables are in `docs/ARCHITECTURE.md`.
+Database: `users`, `sessions`, `refresh_tokens`, `projects`, `api_keys`, `runs`, `events`,
+`criteria`, `evaluations`, `findings`. Migrations 0001-0005. Planned tables are in `docs/ARCHITECTURE.md`.
 
 API under `/api/v1`: `/health`, `/health/ready`, `/auth/{register,login,refresh,logout,me}`,
-`/projects`, `/projects/{id}/api-keys`, `/projects/{id}/runs`, and for the SDK `POST /runs`,
+`/projects`, `/projects/{id}/api-keys`, `/projects/{id}/runs`,
+`/projects/{id}/criteria`, `/projects/{id}/runs/{run_id}/evaluations`, and for the SDK `POST /runs`,
 `/runs/{id}/events`, `/runs/{id}/finish`.
 
 Environment variables: `DATABASE_URL`, `SECRET_KEY`, `ENVIRONMENT`, `ALLOWED_ORIGINS`,
@@ -35,16 +36,18 @@ Environment variables: `DATABASE_URL`, `SECRET_KEY`, `ENVIRONMENT`, `ALLOWED_ORI
 - `docs/DEVELOPMENT.md`: setup and daily commands
 - `backend/app`: `main.py`, `config.py`, `db.py`, `models.py`, `migrations/`; `auth.py`, `security.py`,
   `rate_limit.py`; `dependencies.py` (who may call what); `projects.py`; `runs.py`, `redaction.py`
+- `backend/app/evaluation`: the pure engine: `trace.py`, `criteria.py`, `rules.py`, `engine.py` (verdict
+  policy, `ENGINE_VERSION`: raise it when results could change). `backend/app/evaluations.py` stores results
 - `sdk/src/agent_run_observatory`: `_client.py` (queue, sender thread, retries), `_run.py` (runs, steps,
   `@tool`), `_values.py`, `_transport.py`, `_redaction.py` (must be identical to the backend's copy)
-- `examples/repair_agent`: agent that fixes a real bug. `examples/local.py`: create a key, print a trace
+- `examples/repair_agent`: agent that fixes a real bug, with its `criteria.json`. `examples/local.py`: create a key, print a trace and verdict
 - `frontend/src`: placeholder page with a smoke test
 - `scripts/db.ps1`: start and stop local PostgreSQL. `compose.yaml`: database and backend
 - `.github/workflows/ci.yml`: lint, tests, frontend build, Compose recovery and persistence test
 
 ## Tests
 
-Passing locally and in CI on 2026-12-27: backend (159, including the SDK and example agent against the
+Passing locally and in CI on 2026-12-27: backend (263, including the SDK and example agent against the
 real API), SDK (56, on Python 3.11 and 3.13), frontend (1), all linting, type check, build.
 SDK tests must not assume how events are split into batches, because that depends on thread timing.
 CI also checks that Compose recovers from a database restart and keeps its data. Checked by hand: one running app process recovered from a database stop, restart and crash.
@@ -75,8 +78,8 @@ None.
 
 ## Next steps
 
-1. Milestone 4, after confirmation: criteria (versioned), evaluators as pure functions for the seven
-   problem types, evaluation history, and verdicts. `finish` should trigger an evaluation. An incomplete
-   trace must never be `verified`, and missing evidence in one must never become `unsupported`.
-   The example agent's `task_key` is `repair-failing-test`; `run_tests` returns `{"passed": bool, ...}`.
+1. Milestone 5, after the user approves milestone 4: the dashboard (see `docs/PROJECT_PLAN.md`). Show the
+   agent's claim (`status`) and our `verdict` side by side, and link findings to their events.
 2. Before milestone 6 goes public: support the visitor address forwarded by the proxy in rate limits.
+3. Before milestone 6: limit the stored bytes per run. 5,000 events with 16,000-character fields could
+   exceed the memory of a 512 MB server when a run is read or evaluated.
