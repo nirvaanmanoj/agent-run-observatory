@@ -20,6 +20,12 @@ def record(run: Run, steps: int) -> None:
             pass
 
 
+def record_as_one_batch(client: Client, run: Run, steps: int) -> None:
+    """Holding the lock stops the sender from taking the first events before the last exist."""
+    with client._lock:
+        record(run, steps)
+
+
 # --- retries
 
 
@@ -31,15 +37,16 @@ def test_failed_requests_are_retried_without_duplicates(
     with client.run("t", "a") as run:
         record(run, 1)
         client.flush()
+        already_sent = len(backend.requests)
         backend.failures = [failure, failure]  # sending events
-        record(run, 2)
+        record_as_one_batch(client, run, 2)
         client.flush()
         backend.failures = [failure]  # finishing
     assert client.flush() is True
     assert len(backend.trace(run.id)) == 6
     assert backend.is_complete(run.id)
-    bodies = [body for path, body in backend.requests if path.endswith("/events")]
-    assert bodies[-1] == bodies[-2] == bodies[-3]  # retries repeat the same event IDs
+    first, second, third = (body for _, body in backend.requests[already_sent:][:3])
+    assert first == second == third  # retries repeat the same event IDs
 
 
 def test_delays_double_up_to_a_limit(backend: FakeBackend, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -75,12 +82,13 @@ def test_server_can_ask_for_a_longer_wait(backend: FakeBackend) -> None:
 
 def test_refused_data_is_not_retried(client: Client, backend: FakeBackend) -> None:
     with client.run("t", "a") as run:
-        record(run, 1)
+        record_as_one_batch(client, run, 1)
         assert client.flush()
         backend.failures = [422]
-        record(run, 1)
+        record_as_one_batch(client, run, 1)
         assert client.flush() is False
-        record(run, 1)
+        record_as_one_batch(client, run, 1)
+        assert client.flush()
     client.flush()
     assert len(backend.requests) == 5  # register, 3 batches, finish
     assert backend.finished[run.id]["dropped_events"] == 2
