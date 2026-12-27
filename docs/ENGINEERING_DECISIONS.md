@@ -1,0 +1,94 @@
+# Engineering Decisions
+
+Status: **proposed. Nothing described here is built yet.** Each entry records the choice, the
+reason and the cost.
+
+## Evaluation
+
+**1. Store the agent's claim and our verdict separately.** This is the point of the product. The
+success rate counts `verified` runs only, with the `unverified` count beside it.
+
+**2. Evaluators are pure functions.** A trace and criteria go in; findings come out. They are easy
+to test and always give the same answer. An LLM may explain a finding but never sets a verdict.
+
+**3. Never blame the agent for lost telemetry.** A bounded queue can drop events. Without gap
+detection, a dropped "tests passed" event would look like a false success claim. Sequence numbers
+expose the gap, and the verdict becomes `unverified`.
+
+**4. Evaluations and criteria are append-only.** Re-evaluating adds a row, and editing criteria adds
+a version. Old verdicts stay explainable. The cost is extra storage, limited by retention.
+
+## Data collection
+
+**5. Drop events when the queue is full, rather than block.** The host agent matters more than its
+telemetry. The loss is counted and shown.
+
+**6. One `events` table instead of events plus a steps table.** This avoids storing payloads twice in
+a 1 GB database. The cost is rebuilding the step tree on each read, which the per-run event limit
+keeps small.
+
+**7. Redact in the SDK and again in the backend.** Pattern matching reduces risk but cannot catch
+every secret, so capturing inputs and outputs can also be turned off.
+
+## Security
+
+**8. Passwords are hashed with Argon2id** using a maintained library.
+
+**9. Short-lived access token in memory, refresh token in a cookie.** The access token lasts 15
+minutes and is held only in JavaScript memory. The refresh token is in an `HttpOnly`, `Secure`,
+`SameSite=Strict` cookie that scripts cannot read. It changes on every use, and logout revokes it.
+Nothing is kept in `localStorage`.
+
+**10. The dashboard and API share one site address.** This replaces the first plan's "tokens instead
+of cookies". Browsers often block cookies between different sites, so a small Cloudflare Pages
+Function forwards `/api/*` to the backend. It uses the hosting we already chose, within its free
+allowance of 100,000 requests a day. Vite does the same job locally. CORS stays closed except for
+an explicit list of allowed origins.
+
+**11. API keys are random, stored as hashes and shown once.** A project can have several active keys.
+To rotate: create a new key, switch to it, revoke the old one. Revocation applies to the next request.
+
+**12. Agents use an `ingest` key that can only send traces.** It cannot read data or change success
+criteria, so an agent cannot weaken its own grading. Benchmark tooling uses a `manage` key.
+
+**13. Ownership is checked in one shared place.** Every project route uses the same check and returns
+404 for someone else's data, which avoids revealing that it exists. A test covers every such route.
+
+**14. Demo data has its own project and its own routes.** Public routes never accept a project ID, so
+they cannot be pointed at user data. Visitors choose a fixed scenario and cannot submit text or code.
+
+**15. Rate limits are kept in memory.** This suits one instance and avoids Redis. Limits reset on
+restart and would need shared storage if we ran several instances. The backend trusts the visitor
+address forwarded by our proxy only when the request carries a shared secret.
+
+**Not in the MVP:** email verification, self-service password reset, teams and roles.
+
+## Operations
+
+**16. Native Windows development, Docker optional.** The laptop has 8 GB of RAM. We use a Python
+virtual environment, local PostgreSQL and Node.js. Compose is built and tested in CI.
+
+**17. Free hosting is a target, not a guarantee.** The backend is a standard container and the
+database is standard PostgreSQL, so either can move. The same demo always runs locally without
+hosted services or an AI key.
+
+**18. `/health` never touches the database.** Hosting checks would otherwise keep Neon awake and use
+up its free compute hours.
+
+## Benchmark
+
+**19. An independent checker decides whether a task was really completed.** It inspects the resulting
+files directly and never sees the AgentOps verdict. This lets us measure AgentOps itself: failures
+caught, failures missed and false alarms.
+
+**20. Published numbers come only from generated result files** that record the code version, date and
+environment. CI checks that verdicts and tool counts repeat. Timings vary, so they are reported as a
+median and never asserted.
+
+**21. State what the benchmark does not show.** The agents are scripted and the flawed one is designed
+to fail. The results show whether AgentOps detects known problems, not how real LLM agents perform.
+
+## Known limit
+
+Evidence comes from traces sent by the instrumented program. AgentOps catches agents that are wrong
+or overconfident. It cannot catch a developer who deliberately sends fabricated traces.
