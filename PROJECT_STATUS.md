@@ -9,12 +9,13 @@ defined success criteria with deterministic rules, and shows the results in a we
 
 ## Where we are
 
-**Milestones 0 to 4 are complete and verified in CI.** Milestone 5 has not started and needs the
-user's review of milestone 4 first.
+**Milestones 0 to 5 are complete and verified in CI.** Milestone 6 has not started. **Wait for the user's
+approval before starting it.** Five milestones remain (6-10).
 
 - Built: accounts and login sessions, projects, API keys, trace ingestion, listing and reading runs,
-  the Python SDK, one example agent, versioned success criteria, deterministic evaluation with history
-- Not started: milestones 5-10 (dashboard, deployment, benchmark and so on)
+  the Python SDK, one example agent, versioned success criteria, deterministic evaluation with history,
+  the dashboard (login, projects, API keys, overview, run explorer, trace view)
+- Not started: milestones 6-10 ( deployment, benchmark and so on)
 - Deployment: none, no URLs
 
 Database: `users`, `sessions`, `refresh_tokens`, `projects`, `api_keys`, `runs`, `events`,
@@ -22,7 +23,8 @@ Database: `users`, `sessions`, `refresh_tokens`, `projects`, `api_keys`, `runs`,
 
 API under `/api/v1`: `/health`, `/health/ready`, `/auth/{register,login,refresh,logout,me}`,
 `/projects`, `/projects/{id}/api-keys`, `/projects/{id}/runs`,
-`/projects/{id}/criteria`, `/projects/{id}/runs/{run_id}/evaluations`, and for the SDK `POST /runs`,
+`/projects/{id}/criteria`, `/projects/{id}/runs/{run_id}/evaluations`,
+`/projects/{id}/analytics/overview`, and for the SDK `POST /runs`,
 `/runs/{id}/events`, `/runs/{id}/finish`.
 
 Environment variables: `DATABASE_URL`, `SECRET_KEY`, `ENVIRONMENT`, `ALLOWED_ORIGINS`,
@@ -41,16 +43,22 @@ Environment variables: `DATABASE_URL`, `SECRET_KEY`, `ENVIRONMENT`, `ALLOWED_ORI
 - `sdk/src/agent_run_observatory`: `_client.py` (queue, sender thread, retries), `_run.py` (runs, steps,
   `@tool`), `_values.py`, `_transport.py`, `_redaction.py` (must be identical to the backend's copy)
 - `examples/repair_agent`: agent that fixes a real bug, with its `criteria.json`. `examples/local.py`: create a key, print a trace and verdict
-- `frontend/src`: placeholder page with a smoke test
+- `backend/app/analytics.py`: totals for the overview page
+- `frontend/src`: `api.ts` (session, refresh, retries), `router.tsx`, `trace.ts`, `types.ts` (must match the
+  API), `ui.tsx`, `pages/`; `testServer.ts` fakes the API in tests
 - `scripts/db.ps1`: start and stop local PostgreSQL. `compose.yaml`: database and backend
 - `.github/workflows/ci.yml`: lint, tests, frontend build, Compose recovery and persistence test
 
 ## Tests
 
-Passing locally and in CI on 2026-12-27: backend (263, including the SDK and example agent against the
-real API), SDK (56, on Python 3.11 and 3.13), frontend (1), all linting, type check, build.
+Passing locally and in CI on 2026-12-27: backend (266, including the SDK and example agent against the
+real API), SDK (56, on Python 3.11 and 3.13), frontend (19), all linting, type check, build.
 SDK tests must not assume how events are split into batches, because that depends on thread timing.
 CI also checks that Compose recovers from a database restart and keeps its data. Checked by hand: one running app process recovered from a database stop, restart and crash.
+
+The dashboard was also checked by hand-written script in real Chrome against the real backend: waking up, login,
+several tabs refreshing at once, logout, phone width, dark mode. That script is not in the repository;
+milestone 9 adds proper end-to-end tests.
 
 Known warning: Starlette deprecates `httpx` in its test client in favour of `httpx2`. Harmless for now.
 
@@ -78,8 +86,8 @@ None.
 
 ## Next steps
 
-1. Milestone 5, after the user approves milestone 4: the dashboard (see `docs/PROJECT_PLAN.md`). Show the
-   agent's claim (`status`) and our `verdict` side by side, and link findings to their events.
+1. Milestone 6, after the user approves it: first public deployment (see `docs/PROJECT_PLAN.md`). The user
+   must create Neon, Render and Cloudflare accounts. Check the free-tier limits again first.
 2. Before milestone 6 goes public: support the visitor address forwarded by the proxy in rate limits.
 3. Before milestone 6: limit the stored bytes per run. 5,000 events with 16,000-character fields could
    exceed the memory of a 512 MB server when a run is read or evaluated.
