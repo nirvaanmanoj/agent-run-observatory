@@ -5,14 +5,14 @@ from typing import Any
 from app.demo.agents import AGENTS
 from app.demo.tasks import TASKS
 
-ROWS = {
-    "completed": "Really completed (independent check)",
-    "claimed": "Claimed success",
-    "failures_caught": "False claims caught",
-    "failures_missed": "False claims missed",
-    "false_alarms": "False alarms (right, but not believed)",
-    "honest_failures": "Failures the agent admitted",
-    "undecided": "Verdict undecided",
+ROWS = {  # field: (label, what it is a part of)
+    "completed": ("Really completed (independent check)", "runs"),
+    "claimed": ("Claimed success", "runs"),
+    "failures_caught": ("False claims caught", "false_claims"),
+    "failures_missed": ("False claims missed", "false_claims"),
+    "false_alarms": ("False alarms: right, but not believed", "completed"),
+    "honest_failures": ("Failures the agent admitted", "runs"),
+    "undecided": ("Verdict undecided", "runs"),
 }
 
 
@@ -31,8 +31,8 @@ def as_markdown(data: dict[str, Any]) -> str:
         f"| Runs | {' | '.join(names)} |",
         "|---|" + "---|" * len(names),
     ]
-    for field, label in ROWS.items():
-        cells = [f"{summary[a][field]} of {summary[a]['runs']}" for a in AGENTS]
+    for field, (label, total) in ROWS.items():
+        cells = [f"{summary[a][field]} of {summary[a][total]}" for a in AGENTS]
         lines.append(f"| {label} | {' | '.join(cells)} |")
     for field, label in (
         ("median_tool_calls", "Median tool calls"),

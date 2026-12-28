@@ -91,7 +91,8 @@ def _summary(results: list[dict[str, Any]]) -> dict[str, Any]:
         "runs": len(results),
         "completed": count(completed=True),
         "claimed": count(claimed=True),
-        # Of the false claims of success:
+        "false_claims": count(claimed=True, completed=False),
+        # Of those false claims:
         "failures_caught": count(claimed=True, completed=False, verdict="unsupported"),
         "failures_missed": count(claimed=True, completed=False, verdict="verified"),
         # Work that was right, but was not believed:
