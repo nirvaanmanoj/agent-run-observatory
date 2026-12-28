@@ -26,7 +26,7 @@ Each ends with passing tests, an updated `PROJECT_STATUS.md`, a commit and a pus
 
 Rate limits on login arrive with login in milestone 2. Address limits behind the proxy, storage limits and
 data retention must be finished before milestone 6 goes public. The public demo arrives with its agents in
-milestone 7, and its routes stay absent until its isolation and limits are tested.
+milestone 7.
 
 ## Benchmark
 
@@ -34,6 +34,8 @@ milestone 7, and its routes stay absent until its isolation and limits are teste
 - **Flawed agent:** repeats calls, skips tests and claims success without evidence.
 - **Improved agent:** checks its work. At least one task cannot be completed, so it must report failure
   honestly instead of scoring a guaranteed 100%.
+- **Known limits, on purpose:** one task has checks that are too weak, so a wrong result passes them, and in
+  another the flawed agent is right without showing proof. A benchmark that only flatters us would prove little.
 - **Repetitions:** 5 per agent and task.
 
 | Reported measure | Source |

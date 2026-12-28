@@ -26,7 +26,7 @@ export function OverviewPage({ project }: { project: string }) {
                   All runs
                 </Link>
               </div>
-              <Await of={recent}>{(page) => <RunTable runs={page.runs} project={project} />}</Await>
+              <Await of={recent}>{(page) => <RunTable runs={page.runs} base={`/projects/${project}/runs`} />}</Await>
             </section>
           </>
         )

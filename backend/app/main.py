@@ -14,6 +14,7 @@ from app import __version__, analytics, auth, evaluations, projects, runs
 from app.body_limit import LimitBodySize
 from app.config import Settings
 from app.db import make_engine
+from app.demo import routes as demo
 from app.dependencies import AppSettings, DbSession
 from app.rate_limit import RateLimiter
 
@@ -84,4 +85,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(runs.ingest, prefix="/api/v1")
     app.include_router(runs.read, prefix="/api/v1")
     app.include_router(analytics.router, prefix="/api/v1")
+    app.include_router(demo.router, prefix="/api/v1")
     return app

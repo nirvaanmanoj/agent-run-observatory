@@ -8,7 +8,8 @@ with recorded evidence, using deterministic rules instead of asking another LLM.
 > **Status: early development.** The Python SDK sends traces, and the backend stores and evaluates them.
 > A web dashboard shows each claim beside the evidence. "Agent Run Observatory" is a temporary name.
 
-**Live site: https://agent-run-observatory-998.pages.dev** (free hosting: the first visit after a quiet period can take about a minute)
+**Live site: https://agent-run-observatory-998.pages.dev** (free hosting: the first visit after a quiet period can take about a minute).
+The [demo](https://agent-run-observatory-998.pages.dev/demo) needs no account.
 
 - [Current status](PROJECT_STATUS.md)
 - [Plan and milestones](docs/PROJECT_PLAN.md)
@@ -42,6 +43,13 @@ To see the results, run the dashboard: `npm.cmd run dev` in `frontend`, then htt
 
 [examples/repair_agent](examples/repair_agent) is a working agent that finds and fixes a bug by editing
 code and running tests. The [development guide](docs/DEVELOPMENT.md) shows how to run it.
+
+## Does it work?
+
+Two agents do the same 8 tasks with the same tools and ideas. One checks its work, the other just claims success.
+An independent checker then looks at the files they produced. The
+[benchmark results](benchmark/results/README.md) show the false claims that were caught, and also the ones that
+were missed and why.
 
 ## Say what success means
 

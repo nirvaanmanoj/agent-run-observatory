@@ -105,6 +105,10 @@ criteria, so an agent cannot weaken its own grading. Benchmark tooling uses a `m
 **14. Demo data has its own project and its own routes.** Public routes never accept a project ID, so
 they cannot be pointed at user data. Visitors choose a fixed scenario and cannot submit text or code.
 
+**14a. The demo runs live, but in memory.** Replaying recorded traces would be simpler, but would not show the
+system working. The agents use no files, processes or AI model, so a run takes milliseconds and is safe on a
+small server.
+
 **15. Rate limits are kept in memory.** This suits one instance and avoids Redis. Limits reset on
 restart and would need shared storage if we ran several instances. The backend trusts the visitor
 address forwarded by our proxy only when the request carries a shared secret.
@@ -162,6 +166,9 @@ extra tool. The forwarder is one standard function, so moving later is small.
 **19. An independent checker decides whether a task was really completed.** It inspects the resulting
 files directly and never sees the Agent Run Observatory verdict. This lets us measure Agent Run Observatory itself: failures
 caught, failures missed and false alarms.
+
+**19a. Benchmark results are files for now.** A `benchmarks` table waits for milestone 8, which has the pages that
+would read it. A test runs the benchmark again and fails if the published verdicts or tool counts changed.
 
 **20. Published numbers come only from generated result files** that record the code version, date and
 environment. CI checks that verdicts and tool counts repeat. Timings vary, so they are reported as a

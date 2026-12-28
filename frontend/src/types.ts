@@ -71,6 +71,17 @@ export interface RunDetail extends RunSummary {
   events: TraceEvent[];
 }
 
+export interface DemoChoice {
+  key: string;
+  title: string;
+  description: string;
+}
+
+export interface DemoChoices {
+  tasks: DemoChoice[];
+  agents: DemoChoice[];
+}
+
 export interface Finding {
   rule: string;
   severity: "info" | "warning" | "error";

@@ -77,3 +77,15 @@ A test fails if the models and migrations disagree.
 Set `COMPOSE_DB_PASSWORD` and `SECRET_KEY` in `.env`, then run `docker compose up --build`. It starts PostgreSQL, the
 backend and the dashboard (http://localhost:5173), and applies migrations. They are available only on this
 computer, and the database only to the backend container.
+
+## Benchmark
+
+Start the backend, then create a project and a `manage` API key in the dashboard. The project ID is in the
+page address. Commit your changes first, because the results name the commit that produced them.
+
+```powershell
+$env:ARO_MANAGE_KEY = Get-Clipboard
+.venv\Scripts\python -m benchmark --project PROJECT_ID
+```
+
+This rewrites `benchmark/results`. Never edit those files by hand.

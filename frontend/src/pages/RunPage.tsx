@@ -59,7 +59,8 @@ export function RunPage({ project, id }: { project: string; id: string }) {
   );
 }
 
-function Result({ run, evaluations }: { run: RunDetail; evaluations: Evaluation[] }) {
+/** The claim, the verdict, the findings and the trace. Also used by the public demo. */
+export function Result({ run, evaluations }: { run: RunDetail; evaluations: Evaluation[] }) {
   const rows = useMemo(() => buildRows(run.events, run.last_sequence), [run]);
   const [chosen, setChosen] = useState<number | null>(null); // null means the latest
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());

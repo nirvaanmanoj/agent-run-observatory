@@ -1,8 +1,8 @@
 # Architecture
 
 Status: **partly built.** Built: health checks, login sessions, projects, API keys, trace ingestion,
-listing and reading runs, the SDK, one example agent, criteria, evaluations and the dashboard. Planned: charts
-over time, benchmarks and the demo routes.
+listing and reading runs, the SDK, one example agent, criteria, evaluations, the dashboard, the public demo and
+the benchmark script. Planned: charts over time and benchmark pages.
 Reasons for these choices are in `ENGINEERING_DECISIONS.md`.
 
 ## Overview
@@ -142,9 +142,9 @@ evaluates again with the current criteria and adds a row only if something chang
 | `criteria` | Success criteria; each edit adds a version | unique `(project_id, task_key, version)` |
 | `evaluations` | Append-only results with evaluator version and criteria version | unique `(run_id, number)` |
 | `findings` | Problems, with the events that prove them | `evaluation_id` |
-| `benchmarks` | One comparison: configurations, repetitions, code version | `project_id` |
+| `benchmarks` (planned, milestone 8) | One comparison: configurations, repetitions, code version | `project_id` |
 
-Benchmark runs are ordinary `runs` with a `benchmark_id` and an independent check result.
+Benchmark runs are ordinary `runs`. Linking them to a comparison and a check result comes with that table.
 Alembic migrations are committed to Git, and CI applies them to an empty PostgreSQL database.
 
 ### Limits
@@ -160,6 +160,7 @@ Alembic migrations are committed to Git, and CI applies them to an empty Postgre
 | Requests | API key: 600 a minute. Logged-in user: 300 a minute. Auth routes: 60 a minute per address |
 | Login attempts | 10 per 15 minutes for one address and email |
 | Registration | 10 an hour per address |
+| Public demo | 20 runs per 10 minutes and 120 requests a minute per address; 500 runs an hour in total |
 
 A run that reaches its limit refuses further events but can still finish, so its trace is shown as incomplete.
 An IPv6 address counts as its /64 block.
@@ -169,8 +170,8 @@ An IPv6 address counts as its /64 block.
 | Data | Kept for |
 |---|---|
 | User project runs | 30 days (configurable) |
-| Public demo runs | 7 days |
-| Benchmark runs | Until the benchmark is deleted |
+| Public demo runs | 7 days, and only the newest 200 |
+| Benchmark runs | 30 days, like other runs; the published results are files in `benchmark/results` |
 
 Deleting a run also deletes its events and evaluation history. Each new run registration removes
 a small batch of expired runs, so no scheduler is needed. Limits on field size, events per run and
@@ -186,8 +187,19 @@ runs per project also protect the 1 GB database.
 | `POST` and `GET /projects/{id}/runs/{run_id}/evaluations` | Owner, or API key: `manage` |
 | `/projects`, `/projects/{id}/api-keys` (create, list, revoke) | Owner |
 | `/auth/register`, `/login`, `/refresh`, `/logout` | Public, rate limited |
-| `/public/demo/...` (read), `POST /public/demo/runs` (scenario ID only) | Public, rate limited |
+| `GET /public/demo/choices`, `/runs`, `/runs/{id}`, `/runs/{id}/evaluations`; `POST /public/demo/runs` (one of the listed tasks and agents) | Public, rate limited |
 | `GET /health`, `GET /health/ready` | Public. Only `/health/ready` checks the database |
+
+## Demo and benchmark
+
+`backend/app/demo` holds eight fixed tasks and two scripted agents. Both get the same tools and the same
+ideas in the same order, so only their habits differ: one checks its work, the other does not. Files are kept
+in memory: no disk, processes or network, and nothing from a visitor except the choice of task and agent.
+
+- **Public demo:** the agent runs inside the server. Its trace then goes through the same functions as one from
+  the SDK, so redaction, limits and evaluation are the same. It belongs to a fixed project whose owner cannot log in.
+- **Benchmark** (`benchmark/`): runs the same agents through the real SDK and API. `checker.py` compares the final
+  files with answers worked out by hand, and never sees the agents' checks or the verdict.
 
 ## Login sessions
 

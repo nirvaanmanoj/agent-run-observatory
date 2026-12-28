@@ -82,7 +82,7 @@ export function RunsPage({ project }: { project: string }) {
         {({ runs, next_cursor }) => (
           <>
             {runs.length ? (
-              <RunTable runs={runs} project={project} />
+              <RunTable runs={runs} base={url} />
             ) : (
               <p className="text-sm text-muted">
                 {filtered ? "No runs match these filters." : "No runs yet."}
@@ -116,7 +116,8 @@ export function RunsPage({ project }: { project: string }) {
 const ALWAYS_SHOWN = new Set(["Task", "Verdict"]);
 const WIDE_ONLY = "max-sm:hidden";
 
-export function RunTable({ runs, project }: { runs: RunSummary[]; project: string }) {
+/** "base" is the address of the list, such as /projects/ID/runs. */
+export function RunTable({ runs, base }: { runs: RunSummary[]; base: string }) {
   return (
     <div className="card overflow-x-auto p-0">
       <table className="w-full text-left text-sm">
@@ -136,7 +137,7 @@ export function RunTable({ runs, project }: { runs: RunSummary[]; project: strin
           {runs.map((run) => (
             <tr key={run.id} className="border-t border-line align-top">
               <td className="px-4 py-2 sm:min-w-48">
-                <Link to={`/projects/${project}/runs/${run.id}`} className="link">
+                <Link to={`${base}/${run.id}`} className="link">
                   <span className="line-clamp-2 break-words [overflow-wrap:anywhere]">{run.task || "(no description)"}</span>
                 </Link>
                 <span className="text-xs break-words text-muted">{run.agent_name}</span>

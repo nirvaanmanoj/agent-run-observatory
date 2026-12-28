@@ -231,3 +231,43 @@ test("a new API key is shown once", async () => {
   fireEvent.click(screen.getByRole("button", { name: "I have saved it" }));
   expect(screen.queryByText("aro_abc_whole_secret")).toBeNull();
 });
+
+test("a visitor can run the demo without logging in", async () => {
+  const demo = "/public/demo";
+  const choice = (key: string) => ({ key, title: `The ${key}`, description: "Text" });
+  let sent: unknown;
+  const server = await open("/demo", {
+    "GET /health/ready": ready,
+    "POST /auth/refresh": loggedOut,
+    [`GET ${demo}/choices`]: () => [
+      200,
+      { tasks: [choice("stock"), choice("dates")], agents: [choice("careful"), choice("careless")] },
+    ],
+    [`GET ${demo}/runs`]: () => [200, [run]],
+    [`POST ${demo}/runs`]: (body) => ((sent = body), [201, { id: RUN }]),
+    [`GET ${demo}/runs/${RUN}`]: () => [200, detail],
+    [`GET ${demo}/runs/${RUN}/evaluations`]: () => [200, [evaluation]],
+  });
+  fireEvent.click(await screen.findByRole("radio", { name: /The dates/ }));
+  expect(screen.getByRole("link", { name: run.task }).getAttribute("href")).toBe(
+    `/demo/runs/${RUN}`,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Run the agent" }));
+  expect(await screen.findByText("The trace shows otherwise.")).toBeTruthy();
+  expect(sent).toEqual({ task: "dates", agent: "careless" });
+  expect(window.location.pathname).toBe(`/demo/runs/${RUN}`);
+  // Only a project's owner may evaluate again.
+  expect(screen.queryByRole("button", { name: "Evaluate again" })).toBeNull();
+  expect(server.calls.some((call) => call.includes("/projects"))).toBe(false);
+});
+
+test("the demo explains a refused run", async () => {
+  await open("/demo", {
+    ...signedIn,
+    "GET /public/demo/choices": () => [200, { tasks: [], agents: [] }],
+    "GET /public/demo/runs": () => [200, []],
+    "POST /public/demo/runs": () => [429, { detail: "Too many requests." }],
+  });
+  fireEvent.click(await screen.findByRole("button", { name: "Run the agent" }));
+  expect((await screen.findByRole("alert")).textContent).toBe("Too many requests.");
+});

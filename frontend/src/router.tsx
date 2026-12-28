@@ -45,16 +45,20 @@ export function Link({ to, className, current, children }: LinkProps) {
 }
 
 const ID = "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}";
+const DEMO = new RegExp(`^/demo(?:/runs/(${ID}))?/?$`);
 const PROJECT = new RegExp(`^/projects/(${ID})(?:/(runs|keys))?(?:/(${ID}))?/?$`);
 
 export type Route =
-  | { page: "projects" | "notFound" }
+  | { page: "projects" | "notFound" | "demo" }
+  | { page: "demoRun"; run: string }
   | { page: "overview" | "runs" | "keys"; project: string }
   | { page: "run"; project: string; run: string };
 
 /** Only real IDs match, so nothing else from the address bar can reach an API path. */
 export function matchRoute(path: string): Route {
   if (path === "/") return { page: "projects" };
+  const demo = DEMO.exec(path);
+  if (demo) return demo[1] ? { page: "demoRun", run: demo[1] } : { page: "demo" };
   const [, project, section, run] = PROJECT.exec(path) ?? [];
   if (!project) return { page: "notFound" };
   if (run) return section === "runs" ? { page: "run", project, run } : { page: "notFound" };

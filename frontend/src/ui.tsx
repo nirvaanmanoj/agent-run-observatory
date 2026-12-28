@@ -117,6 +117,7 @@ export function formatTime(value: string): string {
 
 export function formatDuration(milliseconds: number | null): string {
   if (milliseconds === null) return "–";
+  if (milliseconds < 1) return "<1 ms";
   if (milliseconds < 1_000) return `${Math.round(milliseconds)} ms`;
   if (milliseconds < 60_000) return `${(milliseconds / 1_000).toFixed(1)} s`;
   const seconds = Math.round(milliseconds / 1_000);

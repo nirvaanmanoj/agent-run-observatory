@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { logOut, start, useApi, useSession } from "./api";
+import { DemoPage, DemoRunPage } from "./pages/DemoPages";
 import { KeysPage } from "./pages/KeysPage";
 import { LoginPage } from "./pages/LoginPage";
 import { OverviewPage } from "./pages/OverviewPage";
@@ -12,6 +13,7 @@ import { Notice, useAction } from "./ui";
 
 export function App() {
   const session = useSession();
+  const route = matchRoute(useLocation().pathname);
   return (
     <>
       {session.waking && !session.startError && (
@@ -19,7 +21,11 @@ export function App() {
           Waking up the server. This can take about a minute…
         </p>
       )}
-      {session.status === "signedIn" ? (
+      {route.page === "demo" ? (
+        <DemoPage />
+      ) : route.page === "demoRun" ? (
+        <DemoRunPage key={route.run} id={route.run} />
+      ) : session.status === "signedIn" ? (
         <Dashboard />
       ) : session.status === "signedOut" ? (
         <LoginPage />
@@ -76,7 +82,7 @@ function Page({ route }: { route: Route }): ReactNode {
       return <RunPage key={route.run} project={route.project} id={route.run} />;
     case "keys":
       return <KeysPage key={route.project} project={route.project} />;
-    case "notFound":
+    default: // the demo pages need no login, so App shows them
       return (
         <p>
           This page does not exist.{" "}

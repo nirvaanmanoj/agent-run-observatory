@@ -25,7 +25,7 @@ from app.dependencies import DbSession, IngestKey, ManagedProject
 from app.evaluation.criteria import TaskKey
 from app.evaluation.engine import Verdict
 from app.evaluations import EvaluationOut, evaluate_run, evaluation_history
-from app.models import Event, Run
+from app.models import Event, Project, Run
 from app.projects import Name
 from app.redaction import clean_json, clean_text
 from app.storage import MAX_RUN_BYTES, require_free_space, require_user_quota, size_of
@@ -33,6 +33,7 @@ from app.storage import MAX_RUN_BYTES, require_free_space, require_user_quota, s
 logger = logging.getLogger(__name__)
 
 RETENTION = timedelta(days=30)
+DEMO_RETENTION = timedelta(days=7)
 ABANDONED_AFTER = timedelta(minutes=15)
 MAX_RUNS_PER_PROJECT = 2_000
 MAX_EVENTS_PER_RUN = 5_000
@@ -219,12 +220,13 @@ def register_run(body: NewRun, key: IngestKey, db: DbSession) -> dict[str, uuid.
             raise HTTPException(409, "This project has reached its limit of stored runs.")
         require_user_quota(db, key.project_id)
         require_free_space(db)
+        is_demo = db.scalar(select(Project.is_demo).where(Project.id == key.project_id))
         fields = body.model_dump()
         values = {
             **fields,
             "stored_bytes": size_of(fields),
             "project_id": key.project_id,
-            "expires_at": datetime.now(UTC) + RETENTION,
+            "expires_at": datetime.now(UTC) + (DEMO_RETENTION if is_demo else RETENTION),
         }
         db.execute(pg_insert(Run).values(values).on_conflict_do_nothing(index_elements=["id"]))
         db.commit()

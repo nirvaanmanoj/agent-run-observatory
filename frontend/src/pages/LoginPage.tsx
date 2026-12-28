@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { logIn } from "../api";
+import { Link } from "../router";
 import { Notice, useAction } from "../ui";
 
 export function LoginPage() {
@@ -12,6 +13,10 @@ export function LoginPage() {
     <main className="mx-auto max-w-sm px-4 py-16">
       <h1 className="text-2xl font-semibold">Agent Run Observatory</h1>
       <p className="mt-1 mb-6 text-sm text-muted">See what your agents did, and whether it worked.</p>
+      <Link to="/demo" className="card mb-6 block text-sm">
+        <span className="link font-medium">Try the demo without an account →</span>
+        <span className="block text-muted">Watch an agent claim success, then see the evidence.</span>
+      </Link>
       <form onSubmit={send} className="card space-y-4">
         <h2 className="font-semibold">{isNew ? "Create an account" : "Log in"}</h2>
         <label className="block text-sm">
