@@ -9,12 +9,13 @@ defined success criteria with deterministic rules, and shows the results in a we
 
 ## Where we are
 
-**Milestones 0 to 6 are complete.** The site is public. Do not start milestone 7 without approval.
+**Milestones 0 to 7 are complete.** The site is public. Do not start milestone 8 without approval.
 
 - Built: accounts and login sessions, projects, API keys, trace ingestion, listing and reading runs,
   the Python SDK, one example agent, versioned success criteria, deterministic evaluation with history,
-  the dashboard (login, projects, API keys, overview, run explorer, trace view)
-- Not started: milestones 7-10 (demo agents, benchmark and so on)
+  the dashboard (login, projects, API keys, overview, run explorer, trace view), two demo agents with eight
+  tasks, the public demo at `/demo`, the benchmark with published results
+- Not started: milestones 8-10 (charts and benchmark pages, hardening, final documentation)
 - Live site: https://agent-run-observatory-998.pages.dev (the address without `-998` is someone else's project)
 - Live backend: https://agent-run-observatory-api.onrender.com. Blueprint on Render, database on Neon
 
@@ -24,7 +25,7 @@ Database: `users`, `sessions`, `refresh_tokens`, `projects`, `api_keys`, `runs`,
 API under `/api/v1`: `/health`, `/health/ready`, `/auth/{register,login,refresh,logout,me}`,
 `/projects`, `/projects/{id}/api-keys`, `/projects/{id}/runs`,
 `/projects/{id}/criteria`, `/projects/{id}/runs/{run_id}/evaluations`,
-`/projects/{id}/analytics/overview`, and for the SDK `POST /runs`,
+`/projects/{id}/analytics/overview`, `/public/demo/{choices,runs}`, and for the SDK `POST /runs`,
 `/runs/{id}/events`, `/runs/{id}/finish`.
 
 Environment variables: `DATABASE_URL`, `SECRET_KEY`, `ENVIRONMENT`, `ALLOWED_ORIGINS`,
@@ -42,6 +43,8 @@ Environment variables: `DATABASE_URL`, `SECRET_KEY`, `ENVIRONMENT`, `ALLOWED_ORI
   `rate_limit.py`; `dependencies.py` (who may call what); `projects.py`; `runs.py`, `redaction.py`
 - `backend/app/evaluation`: the pure engine: `trace.py`, `criteria.py`, `rules.py`, `engine.py` (verdict
   policy, `ENGINE_VERSION`: raise it when results could change). `backend/app/evaluations.py` stores results
+- `backend/app/demo`: `tasks.py`, `agents.py`, `workspace.py` (tools), `routes.py` (public demo)
+- `benchmark`: `runner.py`, `checker.py` (independent, right answers by hand), `report.py`, `results/` (generated)
 - `sdk/src/agent_run_observatory`: `_client.py` (queue, sender thread, retries), `_run.py` (runs, steps,
   `@tool`), `_values.py`, `_transport.py`, `_redaction.py` (must be identical to the backend's copy)
 - `examples/repair_agent`: agent that fixes a real bug, with its `criteria.json`. `examples/local.py`: create a key, print a trace and verdict
@@ -54,8 +57,8 @@ Environment variables: `DATABASE_URL`, `SECRET_KEY`, `ENVIRONMENT`, `ALLOWED_ORI
 
 ## Tests
 
-Passing locally and in CI on 2026-12-27: backend (282, including the SDK and example agent against the
-real API), SDK (57, on Python 3.11 and 3.13), frontend (23), all linting, type check, build.
+Passing locally and in CI on 2026-12-28: backend (298, including the SDK and example agent against the
+real API), SDK (57, on Python 3.11 and 3.13), frontend (25), all linting, type check, build.
 SDK tests must not assume how events are split into batches, because that depends on thread timing.
 CI also checks that Compose recovers from a database restart and keeps its data. Checked by hand: one running app process recovered from a database stop, restart and crash.
 
@@ -94,5 +97,5 @@ None.
 
 ## Next steps
 
-1. Milestone 7, after approval: demo agents, public demo with its own project, and the benchmark.
+1. Milestone 8, after approval: charts over time and benchmark pages, with the `benchmarks` table.
 2. Before inviting many users: password reset, email check and account deletion.

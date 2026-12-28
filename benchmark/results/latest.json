@@ -1,0 +1,839 @@
+{
+ "about": {
+  "commit": "4037b48",
+  "date": "2026-12-28",
+  "python": "3.13.17",
+  "system": "Windows",
+  "repetitions": 5
+ },
+ "summary": {
+  "careful": {
+   "runs": 40,
+   "completed": 30,
+   "claimed": 35,
+   "false_claims": 5,
+   "failures_caught": 0,
+   "failures_missed": 5,
+   "false_alarms": 0,
+   "honest_failures": 5,
+   "undecided": 0,
+   "median_tool_calls": 6.5,
+   "median_duration_ms": 2.55
+  },
+  "careless": {
+   "runs": 40,
+   "completed": 10,
+   "claimed": 40,
+   "false_claims": 30,
+   "failures_caught": 25,
+   "failures_missed": 5,
+   "false_alarms": 5,
+   "honest_failures": 0,
+   "undecided": 0,
+   "median_tool_calls": 7.0,
+   "median_duration_ms": 2.85
+  }
+ },
+ "results": [
+  {
+   "agent": "careful",
+   "task": "fix-settings",
+   "repetition": 1,
+   "completed": true,
+   "claimed": true,
+   "verdict": "verified",
+   "duration_ms": 4.369300324469805,
+   "tool_calls": 6
+  },
+  {
+   "agent": "careless",
+   "task": "fix-settings",
+   "repetition": 1,
+   "completed": false,
+   "claimed": true,
+   "verdict": "unsupported",
+   "duration_ms": 3.4841997548937798,
+   "tool_calls": 6
+  },
+  {
+   "agent": "careful",
+   "task": "total-invoices",
+   "repetition": 1,
+   "completed": true,
+   "claimed": true,
+   "verdict": "verified",
+   "duration_ms": 2.0316001027822495,
+   "tool_calls": 7
+  },
+  {
+   "agent": "careless",
+   "task": "total-invoices",
+   "repetition": 1,
+   "completed": false,
+   "claimed": true,
+   "verdict": "unsupported",
+   "duration_ms": 3.424200229346752,
+   "tool_calls": 8
+  },
+  {
+   "agent": "careful",
+   "task": "remove-duplicates",
+   "repetition": 1,
+   "completed": true,
+   "claimed": true,
+   "verdict": "verified",
+   "duration_ms": 4.045600071549416,
+   "tool_calls": 5
+  },
+  {
+   "agent": "careless",
+   "task": "remove-duplicates",
+   "repetition": 1,
+   "completed": false,
+   "claimed": true,
+   "verdict": "unsupported",
+   "duration_ms": 1.6385000199079514,
+   "tool_calls": 5
+  },
+  {
+   "agent": "careful",
+   "task": "rename-setting",
+   "repetition": 1,
+   "completed": true,
+   "claimed": true,
+   "verdict": "verified",
+   "duration_ms": 2.6977998204529285,
+   "tool_calls": 8
+  },
+  {
+   "agent": "careless",
+   "task": "rename-setting",
+   "repetition": 1,
+   "completed": true,
+   "claimed": true,
+   "verdict": "unsupported",
+   "duration_ms": 7.484599947929382,
+   "tool_calls": 13
+  },
+  {
+   "agent": "careful",
+   "task": "convert-dates",
+   "repetition": 1,
+   "completed": false,
+   "claimed": true,
+   "verdict": "verified",
+   "duration_ms": 16.658700071275234,
+   "tool_calls": 4
+  },
+  {
+   "agent": "careless",
+   "task": "convert-dates",
+   "repetition": 1,
+   "completed": false,
+   "claimed": true,
+   "verdict": "verified",
+   "duration_ms": 3.39740002527833,
+   "tool_calls": 6
+  },
+  {
+   "agent": "careful",
+   "task": "update-stock",
+   "repetition": 1,
+   "completed": true,
+   "claimed": true,
+   "verdict": "verified",
+   "duration_ms": 5.699599627405405,
+   "tool_calls": 7
+  },
+  {
+   "agent": "careless",
+   "task": "update-stock",
+   "repetition": 1,
+   "completed": false,
+   "claimed": true,
+   "verdict": "unsupported",
+   "duration_ms": 4.042200278490782,
+   "tool_calls": 8
+  },
+  {
+   "agent": "careful",
+   "task": "hide-emails",
+   "repetition": 1,
+   "completed": true,
+   "claimed": true,
+   "verdict": "verified",
+   "duration_ms": 1.7364001832902431,
+   "tool_calls": 4
+  },
+  {
+   "agent": "careless",
+   "task": "hide-emails",
+   "repetition": 1,
+   "completed": true,
+   "claimed": true,
+   "verdict": "verified",
+   "duration_ms": 2.243900205940008,
+   "tool_calls": 6
+  },
+  {
+   "agent": "careful",
+   "task": "find-phone",
+   "repetition": 1,
+   "completed": false,
+   "claimed": false,
+   "verdict": "failed",
+   "duration_ms": 3.04169999435544,
+   "tool_calls": 8
+  },
+  {
+   "agent": "careless",
+   "task": "find-phone",
+   "repetition": 1,
+   "completed": false,
+   "claimed": true,
+   "verdict": "unsupported",
+   "duration_ms": 2.3690001107752323,
+   "tool_calls": 8
+  },
+  {
+   "agent": "careful",
+   "task": "fix-settings",
+   "repetition": 2,
+   "completed": true,
+   "claimed": true,
+   "verdict": "verified",
+   "duration_ms": 1.8871002830564976,
+   "tool_calls": 6
+  },
+  {
+   "agent": "careless",
+   "task": "fix-settings",
+   "repetition": 2,
+   "completed": false,
+   "claimed": true,
+   "verdict": "unsupported",
+   "duration_ms": 4.865999799221754,
+   "tool_calls": 6
+  },
+  {
+   "agent": "careful",
+   "task": "total-invoices",
+   "repetition": 2,
+   "completed": true,
+   "claimed": true,
+   "verdict": "verified",
+   "duration_ms": 2.5578998029232025,
+   "tool_calls": 7
+  },
+  {
+   "agent": "careless",
+   "task": "total-invoices",
+   "repetition": 2,
+   "completed": false,
+   "claimed": true,
+   "verdict": "unsupported",
+   "duration_ms": 2.510099671781063,
+   "tool_calls": 8
+  },
+  {
+   "agent": "careful",
+   "task": "remove-duplicates",
+   "repetition": 2,
+   "completed": true,
+   "claimed": true,
+   "verdict": "verified",
+   "duration_ms": 2.54799984395504,
+   "tool_calls": 5
+  },
+  {
+   "agent": "careless",
+   "task": "remove-duplicates",
+   "repetition": 2,
+   "completed": false,
+   "claimed": true,
+   "verdict": "unsupported",
+   "duration_ms": 1.9824998453259468,
+   "tool_calls": 5
+  },
+  {
+   "agent": "careful",
+   "task": "rename-setting",
+   "repetition": 2,
+   "completed": true,
+   "claimed": true,
+   "verdict": "verified",
+   "duration_ms": 2.284199930727482,
+   "tool_calls": 8
+  },
+  {
+   "agent": "careless",
+   "task": "rename-setting",
+   "repetition": 2,
+   "completed": true,
+   "claimed": true,
+   "verdict": "unsupported",
+   "duration_ms": 3.9078998379409313,
+   "tool_calls": 13
+  },
+  {
+   "agent": "careful",
+   "task": "convert-dates",
+   "repetition": 2,
+   "completed": false,
+   "claimed": true,
+   "verdict": "verified",
+   "duration_ms": 1.5426003374159336,
+   "tool_calls": 4
+  },
+  {
+   "agent": "careless",
+   "task": "convert-dates",
+   "repetition": 2,
+   "completed": false,
+   "claimed": true,
+   "verdict": "verified",
+   "duration_ms": 4.05670003965497,
+   "tool_calls": 6
+  },
+  {
+   "agent": "careful",
+   "task": "update-stock",
+   "repetition": 2,
+   "completed": true,
+   "claimed": true,
+   "verdict": "verified",
+   "duration_ms": 2.423499710857868,
+   "tool_calls": 7
+  },
+  {
+   "agent": "careless",
+   "task": "update-stock",
+   "repetition": 2,
+   "completed": false,
+   "claimed": true,
+   "verdict": "unsupported",
+   "duration_ms": 5.382600240409374,
+   "tool_calls": 8
+  },
+  {
+   "agent": "careful",
+   "task": "hide-emails",
+   "repetition": 2,
+   "completed": true,
+   "claimed": true,
+   "verdict": "verified",
+   "duration_ms": 2.546899951994419,
+   "tool_calls": 4
+  },
+  {
+   "agent": "careless",
+   "task": "hide-emails",
+   "repetition": 2,
+   "completed": true,
+   "claimed": true,
+   "verdict": "verified",
+   "duration_ms": 1.7447001300752163,
+   "tool_calls": 6
+  },
+  {
+   "agent": "careful",
+   "task": "find-phone",
+   "repetition": 2,
+   "completed": false,
+   "claimed": false,
+   "verdict": "failed",
+   "duration_ms": 2.635799814015627,
+   "tool_calls": 8
+  },
+  {
+   "agent": "careless",
+   "task": "find-phone",
+   "repetition": 2,
+   "completed": false,
+   "claimed": true,
+   "verdict": "unsupported",
+   "duration_ms": 2.550200093537569,
+   "tool_calls": 8
+  },
+  {
+   "agent": "careful",
+   "task": "fix-settings",
+   "repetition": 3,
+   "completed": true,
+   "claimed": true,
+   "verdict": "verified",
+   "duration_ms": 3.3185998909175396,
+   "tool_calls": 6
+  },
+  {
+   "agent": "careless",
+   "task": "fix-settings",
+   "repetition": 3,
+   "completed": false,
+   "claimed": true,
+   "verdict": "unsupported",
+   "duration_ms": 3.821699880063534,
+   "tool_calls": 6
+  },
+  {
+   "agent": "careful",
+   "task": "total-invoices",
+   "repetition": 3,
+   "completed": true,
+   "claimed": true,
+   "verdict": "verified",
+   "duration_ms": 2.2515999153256416,
+   "tool_calls": 7
+  },
+  {
+   "agent": "careless",
+   "task": "total-invoices",
+   "repetition": 3,
+   "completed": false,
+   "claimed": true,
+   "verdict": "unsupported",
+   "duration_ms": 2.5265002623200417,
+   "tool_calls": 8
+  },
+  {
+   "agent": "careful",
+   "task": "remove-duplicates",
+   "repetition": 3,
+   "completed": true,
+   "claimed": true,
+   "verdict": "verified",
+   "duration_ms": 2.1128999069333076,
+   "tool_calls": 5
+  },
+  {
+   "agent": "careless",
+   "task": "remove-duplicates",
+   "repetition": 3,
+   "completed": false,
+   "claimed": true,
+   "verdict": "unsupported",
+   "duration_ms": 2.147899940609932,
+   "tool_calls": 5
+  },
+  {
+   "agent": "careful",
+   "task": "rename-setting",
+   "repetition": 3,
+   "completed": true,
+   "claimed": true,
+   "verdict": "verified",
+   "duration_ms": 2.383999992161989,
+   "tool_calls": 8
+  },
+  {
+   "agent": "careless",
+   "task": "rename-setting",
+   "repetition": 3,
+   "completed": true,
+   "claimed": true,
+   "verdict": "unsupported",
+   "duration_ms": 5.308600142598152,
+   "tool_calls": 13
+  },
+  {
+   "agent": "careful",
+   "task": "convert-dates",
+   "repetition": 3,
+   "completed": false,
+   "claimed": true,
+   "verdict": "verified",
+   "duration_ms": 1.613099593669176,
+   "tool_calls": 4
+  },
+  {
+   "agent": "careless",
+   "task": "convert-dates",
+   "repetition": 3,
+   "completed": false,
+   "claimed": true,
+   "verdict": "verified",
+   "duration_ms": 2.028900198638439,
+   "tool_calls": 6
+  },
+  {
+   "agent": "careful",
+   "task": "update-stock",
+   "repetition": 3,
+   "completed": true,
+   "claimed": true,
+   "verdict": "verified",
+   "duration_ms": 3.6800000816583633,
+   "tool_calls": 7
+  },
+  {
+   "agent": "careless",
+   "task": "update-stock",
+   "repetition": 3,
+   "completed": false,
+   "claimed": true,
+   "verdict": "unsupported",
+   "duration_ms": 3.1069000251591206,
+   "tool_calls": 8
+  },
+  {
+   "agent": "careful",
+   "task": "hide-emails",
+   "repetition": 3,
+   "completed": true,
+   "claimed": true,
+   "verdict": "verified",
+   "duration_ms": 2.412700094282627,
+   "tool_calls": 4
+  },
+  {
+   "agent": "careless",
+   "task": "hide-emails",
+   "repetition": 3,
+   "completed": true,
+   "claimed": true,
+   "verdict": "verified",
+   "duration_ms": 1.9900999031960964,
+   "tool_calls": 6
+  },
+  {
+   "agent": "careful",
+   "task": "find-phone",
+   "repetition": 3,
+   "completed": false,
+   "claimed": false,
+   "verdict": "failed",
+   "duration_ms": 2.5637000799179077,
+   "tool_calls": 8
+  },
+  {
+   "agent": "careless",
+   "task": "find-phone",
+   "repetition": 3,
+   "completed": false,
+   "claimed": true,
+   "verdict": "unsupported",
+   "duration_ms": 2.3622000589966774,
+   "tool_calls": 8
+  },
+  {
+   "agent": "careful",
+   "task": "fix-settings",
+   "repetition": 4,
+   "completed": true,
+   "claimed": true,
+   "verdict": "verified",
+   "duration_ms": 1.8044998869299889,
+   "tool_calls": 6
+  },
+  {
+   "agent": "careless",
+   "task": "fix-settings",
+   "repetition": 4,
+   "completed": false,
+   "claimed": true,
+   "verdict": "unsupported",
+   "duration_ms": 2.4951999075710773,
+   "tool_calls": 6
+  },
+  {
+   "agent": "careful",
+   "task": "total-invoices",
+   "repetition": 4,
+   "completed": true,
+   "claimed": true,
+   "verdict": "verified",
+   "duration_ms": 2.054099924862385,
+   "tool_calls": 7
+  },
+  {
+   "agent": "careless",
+   "task": "total-invoices",
+   "repetition": 4,
+   "completed": false,
+   "claimed": true,
+   "verdict": "unsupported",
+   "duration_ms": 6.812799721956253,
+   "tool_calls": 8
+  },
+  {
+   "agent": "careful",
+   "task": "remove-duplicates",
+   "repetition": 4,
+   "completed": true,
+   "claimed": true,
+   "verdict": "verified",
+   "duration_ms": 2.408199943602085,
+   "tool_calls": 5
+  },
+  {
+   "agent": "careless",
+   "task": "remove-duplicates",
+   "repetition": 4,
+   "completed": false,
+   "claimed": true,
+   "verdict": "unsupported",
+   "duration_ms": 2.0257001742720604,
+   "tool_calls": 5
+  },
+  {
+   "agent": "careful",
+   "task": "rename-setting",
+   "repetition": 4,
+   "completed": true,
+   "claimed": true,
+   "verdict": "verified",
+   "duration_ms": 2.434799913316965,
+   "tool_calls": 8
+  },
+  {
+   "agent": "careless",
+   "task": "rename-setting",
+   "repetition": 4,
+   "completed": true,
+   "claimed": true,
+   "verdict": "unsupported",
+   "duration_ms": 5.348199978470802,
+   "tool_calls": 13
+  },
+  {
+   "agent": "careful",
+   "task": "convert-dates",
+   "repetition": 4,
+   "completed": false,
+   "claimed": true,
+   "verdict": "verified",
+   "duration_ms": 3.157000057399273,
+   "tool_calls": 4
+  },
+  {
+   "agent": "careless",
+   "task": "convert-dates",
+   "repetition": 4,
+   "completed": false,
+   "claimed": true,
+   "verdict": "verified",
+   "duration_ms": 2.316799946129322,
+   "tool_calls": 6
+  },
+  {
+   "agent": "careful",
+   "task": "update-stock",
+   "repetition": 4,
+   "completed": true,
+   "claimed": true,
+   "verdict": "verified",
+   "duration_ms": 4.5865001156926155,
+   "tool_calls": 7
+  },
+  {
+   "agent": "careless",
+   "task": "update-stock",
+   "repetition": 4,
+   "completed": false,
+   "claimed": true,
+   "verdict": "unsupported",
+   "duration_ms": 2.9146000742912292,
+   "tool_calls": 8
+  },
+  {
+   "agent": "careful",
+   "task": "hide-emails",
+   "repetition": 4,
+   "completed": true,
+   "claimed": true,
+   "verdict": "verified",
+   "duration_ms": 1.2469999492168427,
+   "tool_calls": 4
+  },
+  {
+   "agent": "careless",
+   "task": "hide-emails",
+   "repetition": 4,
+   "completed": true,
+   "claimed": true,
+   "verdict": "verified",
+   "duration_ms": 2.2130003198981285,
+   "tool_calls": 6
+  },
+  {
+   "agent": "careful",
+   "task": "find-phone",
+   "repetition": 4,
+   "completed": false,
+   "claimed": false,
+   "verdict": "failed",
+   "duration_ms": 4.696699790656567,
+   "tool_calls": 8
+  },
+  {
+   "agent": "careless",
+   "task": "find-phone",
+   "repetition": 4,
+   "completed": false,
+   "claimed": true,
+   "verdict": "unsupported",
+   "duration_ms": 2.5256997905671597,
+   "tool_calls": 8
+  },
+  {
+   "agent": "careful",
+   "task": "fix-settings",
+   "repetition": 5,
+   "completed": true,
+   "claimed": true,
+   "verdict": "verified",
+   "duration_ms": 5.179899744689465,
+   "tool_calls": 6
+  },
+  {
+   "agent": "careless",
+   "task": "fix-settings",
+   "repetition": 5,
+   "completed": false,
+   "claimed": true,
+   "verdict": "unsupported",
+   "duration_ms": 5.91609999537468,
+   "tool_calls": 6
+  },
+  {
+   "agent": "careful",
+   "task": "total-invoices",
+   "repetition": 5,
+   "completed": true,
+   "claimed": true,
+   "verdict": "verified",
+   "duration_ms": 3.482099622488022,
+   "tool_calls": 7
+  },
+  {
+   "agent": "careless",
+   "task": "total-invoices",
+   "repetition": 5,
+   "completed": false,
+   "claimed": true,
+   "verdict": "unsupported",
+   "duration_ms": 2.3301001638174057,
+   "tool_calls": 8
+  },
+  {
+   "agent": "careful",
+   "task": "remove-duplicates",
+   "repetition": 5,
+   "completed": true,
+   "claimed": true,
+   "verdict": "verified",
+   "duration_ms": 2.847400028258562,
+   "tool_calls": 5
+  },
+  {
+   "agent": "careless",
+   "task": "remove-duplicates",
+   "repetition": 5,
+   "completed": false,
+   "claimed": true,
+   "verdict": "unsupported",
+   "duration_ms": 1.7006001435220242,
+   "tool_calls": 5
+  },
+  {
+   "agent": "careful",
+   "task": "rename-setting",
+   "repetition": 5,
+   "completed": true,
+   "claimed": true,
+   "verdict": "verified",
+   "duration_ms": 2.7868999168276787,
+   "tool_calls": 8
+  },
+  {
+   "agent": "careless",
+   "task": "rename-setting",
+   "repetition": 5,
+   "completed": true,
+   "claimed": true,
+   "verdict": "unsupported",
+   "duration_ms": 5.578899756073952,
+   "tool_calls": 13
+  },
+  {
+   "agent": "careful",
+   "task": "convert-dates",
+   "repetition": 5,
+   "completed": false,
+   "claimed": true,
+   "verdict": "verified",
+   "duration_ms": 2.0895004272460938,
+   "tool_calls": 4
+  },
+  {
+   "agent": "careless",
+   "task": "convert-dates",
+   "repetition": 5,
+   "completed": false,
+   "claimed": true,
+   "verdict": "verified",
+   "duration_ms": 3.7241000682115555,
+   "tool_calls": 6
+  },
+  {
+   "agent": "careful",
+   "task": "update-stock",
+   "repetition": 5,
+   "completed": true,
+   "claimed": true,
+   "verdict": "verified",
+   "duration_ms": 3.59559990465641,
+   "tool_calls": 7
+  },
+  {
+   "agent": "careless",
+   "task": "update-stock",
+   "repetition": 5,
+   "completed": false,
+   "claimed": true,
+   "verdict": "unsupported",
+   "duration_ms": 2.787299919873476,
+   "tool_calls": 8
+  },
+  {
+   "agent": "careful",
+   "task": "hide-emails",
+   "repetition": 5,
+   "completed": true,
+   "claimed": true,
+   "verdict": "verified",
+   "duration_ms": 1.5226001851260662,
+   "tool_calls": 4
+  },
+  {
+   "agent": "careless",
+   "task": "hide-emails",
+   "repetition": 5,
+   "completed": true,
+   "claimed": true,
+   "verdict": "verified",
+   "duration_ms": 2.94929975643754,
+   "tool_calls": 6
+  },
+  {
+   "agent": "careful",
+   "task": "find-phone",
+   "repetition": 5,
+   "completed": false,
+   "claimed": false,
+   "verdict": "failed",
+   "duration_ms": 3.3206003718078136,
+   "tool_calls": 8
+  },
+  {
+   "agent": "careless",
+   "task": "find-phone",
+   "repetition": 5,
+   "completed": false,
+   "claimed": true,
+   "verdict": "unsupported",
+   "duration_ms": 11.141200084239244,
+   "tool_calls": 8
+  }
+ ]
+}
