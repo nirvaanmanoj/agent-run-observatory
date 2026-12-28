@@ -185,6 +185,13 @@ test("the overview shows the numbers from the API", async () => {
         problems: [{ rule: "loop", runs: 6 }],
       },
     ],
+    [`GET ${API}/analytics/daily`]: () => [
+      200,
+      [
+        { ...counts, day: "2026-01-01" },
+        { ...counts, day: "2026-01-02", total: 7, verified: 4, unsupported: 2, not_evaluated: 1 },
+      ],
+    ],
     [`GET ${API}/runs`]: () => [200, { runs: [run], next_cursor: null }],
   });
   const claims = (await screen.findByRole("heading", { name: /^Success claims/ })).parentElement;
@@ -193,6 +200,10 @@ test("the overview shows the numbers from the API", async () => {
     `${API}/runs?verdict=unsupported`,
   );
   expect(screen.getByRole("row", { name: "Agent loop 6" })).toBeTruthy();
+  // The table beside the chart: only days with runs, on the server's (UTC) date.
+  const day = await screen.findByRole("rowheader", { name: /2/, hidden: true });
+  expect(day.parentElement?.textContent).toMatch(/2.*42001$/);
+  expect(screen.queryByRole("rowheader", { name: /\b1\b/, hidden: true })).toBeNull();
   expect(await screen.findByRole("link", { name: run.task })).toBeTruthy();
 });
 
@@ -270,4 +281,81 @@ test("the demo explains a refused run", async () => {
   });
   fireEvent.click(await screen.findByRole("button", { name: "Run the agent" }));
   expect((await screen.findByRole("alert")).textContent).toBe("Too many requests.");
+});
+
+const BENCHMARK = "77777777-2222-3333-4444-555555555555";
+const benchmark = {
+  id: BENCHMARK,
+  code_version: "abc1234",
+  environment: "Python on a test",
+  created_at: run.started_at,
+  agents: [
+    {
+      agent_name: "liar",
+      runs: 40,
+      completed: 10,
+      claimed: 39,
+      false_claims: 29,
+      failures_caught: 25,
+      failures_missed: 4,
+      false_alarms: 5,
+      honest_failures: 1,
+      undecided: 0,
+      median_tool_calls: 7,
+      median_duration_ms: 2.85,
+    },
+  ],
+  tasks: [
+    {
+      task_key: "repair",
+      agent_name: "liar",
+      completed: 1,
+      claimed: 4,
+      verdicts: { ...counts, total: 4, unsupported: 3, verified: 1 },
+    },
+  ],
+};
+const PAGE = `${API}/benchmarks/${BENCHMARK}`;
+
+test("a benchmark compares claims with the independent check", async () => {
+  await open(`${API}/benchmarks`, {
+    ...signedIn,
+    [`GET ${API}/benchmarks`]: () => [200, [benchmark]],
+    [`GET ${PAGE}`]: () => [200, benchmark],
+  });
+  fireEvent.click(await screen.findByRole("link", { name: /2026|2025/ }));
+  expect(await screen.findByRole("row", { name: "Really completed 10 of 40" })).toBeTruthy();
+  expect(screen.getByRole("row", { name: "False claims caught 25 of 29" })).toBeTruthy();
+  const task = screen.getByRole("row", { name: /^repair liar 25%/ });
+  expect(task.textContent).toContain("Unsupported×3");
+});
+
+test("a benchmark is deleted only after confirming", async () => {
+  const server = await open(PAGE, {
+    ...signedIn,
+    [`GET ${PAGE}`]: () => [200, benchmark],
+    [`DELETE ${PAGE}`]: () => [204],
+    [`GET ${API}/benchmarks`]: () => [200, []],
+  });
+  const confirm = vi.fn(() => false);
+  vi.stubGlobal("confirm", confirm);
+  const button = await screen.findByRole("button", { name: "Delete" });
+  fireEvent.click(button);
+  expect(server.count(`DELETE ${PAGE}`)).toBe(0);
+  confirm.mockReturnValue(true);
+  fireEvent.click(button);
+  expect(await screen.findByText(/No benchmarks yet/)).toBeTruthy();
+  expect(server.count(`DELETE ${PAGE}`)).toBe(1);
+});
+
+test("the numbers stay readable when the chart cannot be loaded", async () => {
+  vi.doMock("./charts", () => {
+    throw new Error("old file is gone");
+  });
+  vi.spyOn(console, "error").mockImplementation(() => undefined); // React reports the caught error
+  await open(PAGE, { ...signedIn, [`GET ${PAGE}`]: () => [200, benchmark] });
+  expect(await screen.findByText(/chart could not be shown/)).toBeTruthy();
+  expect(screen.getByRole("row", { name: "Claimed success 39 of 40" })).toBeTruthy();
+  vi.doUnmock("./charts");
+  vi.restoreAllMocks();
 });

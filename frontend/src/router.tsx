@@ -46,22 +46,29 @@ export function Link({ to, className, current, children }: LinkProps) {
 
 const ID = "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}";
 const DEMO = new RegExp(`^/demo(?:/runs/(${ID}))?/?$`);
-const PROJECT = new RegExp(`^/projects/(${ID})(?:/(runs|keys))?(?:/(${ID}))?/?$`);
+const PROJECT = new RegExp(`^/projects/(${ID})(?:/(runs|keys|benchmarks))?(?:/(${ID}))?/?$`);
 
 export type Route =
   | { page: "projects" | "notFound" | "demo" }
   | { page: "demoRun"; run: string }
-  | { page: "overview" | "runs" | "keys"; project: string }
-  | { page: "run"; project: string; run: string };
+  | { page: "overview" | "runs" | "keys" | "benchmarks"; project: string }
+  | { page: "run"; project: string; run: string }
+  | { page: "benchmark"; project: string; benchmark: string };
 
 /** Only real IDs match, so nothing else from the address bar can reach an API path. */
 export function matchRoute(path: string): Route {
   if (path === "/") return { page: "projects" };
   const demo = DEMO.exec(path);
   if (demo) return demo[1] ? { page: "demoRun", run: demo[1] } : { page: "demo" };
-  const [, project, section, run] = PROJECT.exec(path) ?? [];
+  const [, project, section, id] = PROJECT.exec(path) ?? [];
   if (!project) return { page: "notFound" };
-  if (run) return section === "runs" ? { page: "run", project, run } : { page: "notFound" };
-  if (section === "runs" || section === "keys") return { page: section, project };
+  if (id) {
+    if (section === "runs") return { page: "run", project, run: id };
+    if (section === "benchmarks") return { page: "benchmark", project, benchmark: id };
+    return { page: "notFound" };
+  }
+  if (section === "runs" || section === "keys" || section === "benchmarks") {
+    return { page: section, project };
+  }
   return { page: "overview", project };
 }

@@ -1,8 +1,8 @@
 # Architecture
 
-Status: **partly built.** Built: health checks, login sessions, projects, API keys, trace ingestion,
+Status: **built, apart from hardening (milestone 9).** Built: health checks, login sessions, projects, API keys, trace ingestion,
 listing and reading runs, the SDK, one example agent, criteria, evaluations, the dashboard, the public demo and
-the benchmark script. Planned: charts over time and benchmark pages.
+the benchmark, with charts of both.
 Reasons for these choices are in `ENGINEERING_DECISIONS.md`.
 
 ## Overview
@@ -142,9 +142,10 @@ evaluates again with the current criteria and adds a row only if something chang
 | `criteria` | Success criteria; each edit adds a version | unique `(project_id, task_key, version)` |
 | `evaluations` | Append-only results with evaluator version and criteria version | unique `(run_id, number)` |
 | `findings` | Problems, with the events that prove them | `evaluation_id` |
-| `benchmarks` (planned, milestone 8) | One comparison: configurations, repetitions, code version | `project_id` |
+| `benchmarks` | One comparison: code version, environment, time | `project_id` |
 
-Benchmark runs are ordinary `runs`. Linking them to a comparison and a check result comes with that table.
+Benchmark runs are ordinary `runs` with a `benchmark_id` and `completed`, the independent check result. A database
+constraint requires both or neither. No totals are stored: they are counted from the runs on every request.
 Alembic migrations are committed to Git, and CI applies them to an empty PostgreSQL database.
 
 ### Limits
@@ -155,7 +156,7 @@ Alembic migrations are committed to Git, and CI applies them to an empty Postgre
 | Events | 100 per batch, 5,000 per run |
 | Stored data | 3 MB per run, 50 MB per user. At 700 MB in total the server accepts no new runs |
 | Text or JSON field | 16,000 characters; longer values are shortened, not rejected |
-| Projects, active keys, stored runs | 20 per user, 20 per project, 2,000 per project |
+| Projects, active keys, stored runs, benchmarks | 20 per user, 20 per project, 2,000 per project, 50 per project |
 | Criteria versions, evaluations | 1,000 per project, 100 per run |
 | Requests | API key: 600 a minute. Logged-in user: 300 a minute. Auth routes: 60 a minute per address |
 | Login attempts | 10 per 15 minutes for one address and email |
@@ -171,7 +172,7 @@ An IPv6 address counts as its /64 block.
 |---|---|
 | User project runs | 30 days (configurable) |
 | Public demo runs | 7 days, and only the newest 200 |
-| Benchmark runs | 30 days, like other runs; the published results are files in `benchmark/results` |
+| Benchmark runs | Until the benchmark is deleted |
 
 Deleting a run also deletes its events and evaluation history. Each new run registration removes
 a small batch of expired runs, so no scheduler is needed. Limits on field size, events per run and
@@ -183,8 +184,9 @@ runs per project also protect the 1 GB database.
 |---|---|
 | `POST /runs`, `POST /runs/{id}/events`, `POST /runs/{id}/finish` | API key: `ingest` or `manage` |
 | `GET /projects/{id}/criteria`; `GET` (all versions) and `PUT /projects/{id}/criteria/{task_key}` | Owner, or API key: `manage` |
-| `GET /projects/{id}/runs`, `/runs/{run_id}`, `/analytics/overview`, `/benchmarks` (planned) | Owner, or API key: `manage` |
+| `GET /projects/{id}/runs`, `/runs/{run_id}`, `/analytics/overview`, `/analytics/daily` | Owner, or API key: `manage` |
 | `POST` and `GET /projects/{id}/runs/{run_id}/evaluations` | Owner, or API key: `manage` |
+| `/projects/{id}/benchmarks` (create, list), `/benchmarks/{benchmark_id}` (read, delete) | Owner, or API key: `manage` |
 | `/projects`, `/projects/{id}/api-keys` (create, list, revoke) | Owner |
 | `/auth/register`, `/login`, `/refresh`, `/logout` | Public, rate limited |
 | `GET /public/demo/choices`, `/runs`, `/runs/{id}`, `/runs/{id}/evaluations`; `POST /public/demo/runs` (one of the listed tasks and agents) | Public, rate limited |
@@ -251,6 +253,7 @@ reads the address, `trace.ts` turns events into rows, and `pages/` has one file 
 | Writes | Sent once. If the reply is lost, the user is told to check. A 401 is retried after one refresh, because nothing happened |
 | Filters and pages | Kept in the address, so Back, reload and bookmarks work |
 | Trace data | Always shown as text, never as HTML. Lost events appear as gaps |
+| Charts | `charts.tsx` is the only file that uses Recharts, and loads when first needed. Every chart has a table with the same numbers, also shown if the chart cannot load |
 | States | Each has a symbol and a word, so colour is never the only signal |
 
 ## Failure handling

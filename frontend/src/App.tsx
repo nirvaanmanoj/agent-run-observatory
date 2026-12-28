@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { logOut, start, useApi, useSession } from "./api";
+import { BenchmarkPage, BenchmarksPage } from "./pages/BenchmarkPages";
 import { DemoPage, DemoRunPage } from "./pages/DemoPages";
 import { KeysPage } from "./pages/KeysPage";
 import { LoginPage } from "./pages/LoginPage";
@@ -82,6 +83,10 @@ function Page({ route }: { route: Route }): ReactNode {
       return <RunPage key={route.run} project={route.project} id={route.run} />;
     case "keys":
       return <KeysPage key={route.project} project={route.project} />;
+    case "benchmarks":
+      return <BenchmarksPage project={route.project} />;
+    case "benchmark":
+      return <BenchmarkPage key={route.benchmark} project={route.project} id={route.benchmark} />;
     default: // the demo pages need no login, so App shows them
       return (
         <p>
@@ -109,9 +114,10 @@ function ProjectNavigation({ route }: { route: Extract<Route, { project: string 
   return (
     <nav aria-label="Project" className="mb-6 border-b border-line text-sm">
       <p className="mb-2 truncate text-muted">{project.data?.name ?? "\u00a0"}</p>
-      <div className="flex gap-5">
+      <div className="flex gap-5 overflow-x-auto whitespace-nowrap">
         {tab(base, "Overview", route.page === "overview")}
         {tab(`${base}/runs`, "Runs", route.page === "runs" || route.page === "run")}
+        {tab(`${base}/benchmarks`, "Benchmarks", route.page.startsWith("benchmark"))}
         {tab(`${base}/keys`, "API keys", route.page === "keys")}
       </div>
     </nav>

@@ -125,11 +125,14 @@ Login does not reveal it, and registration is rate limited.
 ## Dashboard
 
 **15c. No router or data-fetching library yet.** There are five pages and one kind of request, so about 80
-lines cover routing. The cost is no shared cache between pages. Recharts arrives with the first real chart
-in milestone 8.
+lines cover routing. The cost is no shared cache between pages. Recharts draws the charts. It is larger
+than the rest of the dashboard, so it loads only on pages that need it.
 
 **15d. Criteria are edited through the API, not the dashboard.** A form for them needs its own design. Until
 then, use a `manage` key or `examples/local.py`.
+
+**15e. Stripes as well as colour in the daily chart.** Our green and red look nearly the same to people with
+red-green colour blindness, and in a stacked bar they touch. Days are in UTC, so everyone sees the same totals.
 
 ## Operations
 
@@ -167,8 +170,12 @@ extra tool. The forwarder is one standard function, so moving later is small.
 files directly and never sees the Agent Run Observatory verdict. This lets us measure Agent Run Observatory itself: failures
 caught, failures missed and false alarms.
 
-**19a. Benchmark results are files for now.** A `benchmarks` table waits for milestone 8, which has the pages that
-would read it. A test runs the benchmark again and fails if the published verdicts or tool counts changed.
+**19a. Benchmarks are published as files and also stored in the database.** The files are for readers of the
+repository, and a test fails if a new run gives other verdicts or tool counts. The database feeds the dashboard.
+Its totals are counted in SQL, separately from the script's own count, and a test compares the two.
+
+**19b. Only the owner or a `manage` key can store check results.** An agent's `ingest` key cannot, so an agent
+cannot mark its own work as completed.
 
 **20. Published numbers come only from generated result files** that record the code version, date and
 environment. CI checks that verdicts and tool counts repeat. Timings vary, so they are reported as a

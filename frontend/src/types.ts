@@ -28,6 +28,45 @@ export interface Overview {
   problems: { rule: string; runs: number }[];
 }
 
+export interface Day extends VerdictCounts {
+  day: string; // such as 2026-01-31, in UTC
+}
+
+export interface Benchmark {
+  id: string;
+  code_version: string;
+  environment: string;
+  created_at: string;
+}
+
+export interface AgentResult {
+  agent_name: string;
+  runs: number;
+  completed: number;
+  claimed: number;
+  false_claims: number;
+  failures_caught: number;
+  failures_missed: number;
+  false_alarms: number;
+  honest_failures: number;
+  undecided: number;
+  median_tool_calls: number;
+  median_duration_ms: number;
+}
+
+export interface TaskResult {
+  task_key: string;
+  agent_name: string;
+  completed: number;
+  claimed: number;
+  verdicts: VerdictCounts;
+}
+
+export interface BenchmarkDetail extends Benchmark {
+  agents: AgentResult[];
+  tasks: TaskResult[];
+}
+
 export interface RunSummary {
   id: string;
   task: string;

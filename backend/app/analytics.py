@@ -1,6 +1,7 @@
 """Totals for the dashboard. Counted in the database, so they always match the stored runs."""
 
-from collections import Counter
+from collections import Counter, defaultdict
+from datetime import UTC, date, datetime, timedelta
 
 from fastapi import APIRouter
 from pydantic import BaseModel
@@ -11,6 +12,8 @@ from app.dependencies import DbSession, ManagedProject
 from app.evaluation.engine import Verdict
 from app.models import EvaluationRecord, FindingRecord, Run
 from app.runs import displayed_status
+
+DAYS = 30  # runs are not kept for longer
 
 router = APIRouter(prefix="/projects/{project_id}/analytics", tags=["analytics"])
 
@@ -41,6 +44,10 @@ class Overview(BaseModel):
     claimed_success: VerdictCounts  # only runs whose agent reported success
     statuses: StatusCounts
     problems: list[Problem]
+
+
+class Day(VerdictCounts):
+    day: date  # in UTC
 
 
 def verdict_counts(counts: Counter[str | None]) -> VerdictCounts:
@@ -87,3 +94,24 @@ def get_overview(project: ManagedProject, db: DbSession) -> Overview:
         statuses=StatusCounts(**{name: statuses[name] for name in StatusCounts.model_fields}),
         problems=[Problem(rule=rule, runs=count) for rule, count in problems],
     )
+
+
+@router.get("/daily")
+def get_daily_verdicts(project: ManagedProject, db: DbSession) -> list[Day]:
+    """Runs by the day they started, oldest first. Days without runs are included."""
+    today = datetime.now(UTC).date()
+    first = today - timedelta(days=DAYS - 1)
+    day = func.date(func.timezone("UTC", Run.started_at)).label("day")
+    query = (
+        select(day, Run.verdict, func.count())
+        .where(
+            Run.project_id == project.id,
+            Run.started_at >= datetime(first.year, first.month, first.day, tzinfo=UTC),
+        )
+        .group_by(day, Run.verdict)
+    )
+    counts: defaultdict[date, Counter[str | None]] = defaultdict(Counter)
+    for started, verdict, count in db.execute(query):
+        counts[started][verdict] += count
+    days = (first + timedelta(days=n) for n in range(DAYS))
+    return [Day(day=d, **verdict_counts(counts[d]).model_dump()) for d in days]

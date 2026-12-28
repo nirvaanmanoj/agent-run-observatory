@@ -105,12 +105,27 @@ class ApiKey(Base):
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
+class Benchmark(Base):
+    """One comparison of agents. Its runs are ordinary runs that also have a check result."""
+
+    __tablename__ = "benchmarks"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"), index=True
+    )
+    code_version: Mapped[str] = mapped_column(String(100))
+    environment: Mapped[str] = mapped_column(String(200))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class Run(Base):
     """One agent execution. "reported_status" is only what the agent claims."""
 
     __tablename__ = "runs"
     __table_args__ = (
         CheckConstraint("reported_status IN ('running', 'succeeded', 'failed')", name="status"),
+        CheckConstraint("(benchmark_id IS NULL) = (completed IS NULL)", name="benchmark"),
         Index(None, "project_id", "started_at", "id"),
         Index(None, "project_id", "task_key"),
     )
@@ -135,7 +150,12 @@ class Run(Base):
     last_activity_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+    # Ignored while the run belongs to a benchmark, which would otherwise lose its evidence.
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    benchmark_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("benchmarks.id", ondelete="CASCADE"), index=True
+    )
+    completed: Mapped[bool | None]  # what the benchmark's independent checker found
 
 
 class Event(Base):

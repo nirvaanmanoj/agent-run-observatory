@@ -88,4 +88,5 @@ $env:ARO_MANAGE_KEY = Get-Clipboard
 .venv\Scripts\python -m benchmark --project PROJECT_ID
 ```
 
-This rewrites `benchmark/results`. Never edit those files by hand.
+This rewrites `benchmark/results` and adds the comparison to the project's **Benchmarks** page. Never edit those
+files by hand. Add `--url https://NAME.pages.dev` to use the live site instead.

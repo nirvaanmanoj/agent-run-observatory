@@ -61,7 +61,7 @@ class Setup:
         """Call a route of this project as its owner."""
         url = f"/api/v1/projects/{self._project}{path}"
         response = self._client.request(method, url, json=body, headers=self._owner)
-        assert response.status_code == 200, response.text
+        assert response.is_success, response.text
         return response.json()
 
     def trace(self, run_id: str) -> dict[str, Any]:

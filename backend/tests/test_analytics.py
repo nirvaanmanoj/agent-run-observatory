@@ -1,8 +1,8 @@
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, timedelta, timezone
 from typing import Any
 
 from app.models import Run
-from sqlalchemy import Engine, update
+from sqlalchemy import Engine, text, update
 from sqlalchemy.orm import Session
 from test_runs import Sdk, an_event, new_sdk, sdk
 
@@ -68,6 +68,46 @@ def test_overview_counts_runs_claims_and_problems(sdk: Sdk, engine: Engine) -> N
         {"rule": "unsupported_claim", "runs": 2},
         {"rule": "incomplete_trace", "runs": 1},
     ]
+
+
+def test_daily_verdicts_match_the_database(sdk: Sdk, engine: Engine) -> None:
+    now = datetime.now(UTC)
+    midnight = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    started = [
+        midnight,  # the first moment of today
+        midnight - timedelta(microseconds=1),  # the last moment of yesterday
+        midnight - timedelta(days=29),  # the first moment shown
+        midnight - timedelta(days=29, microseconds=1),  # too old
+        # Written in another time zone, but still today in UTC.
+        midnight.astimezone(timezone(timedelta(hours=9))),
+    ]
+    for moment in started:
+        sdk.finish(sdk.start(started_at=moment.isoformat()), 0)
+    sdk.start(started_at=midnight.isoformat())  # not evaluated
+    other = new_sdk(sdk.client, "eve@example.com")
+    other.finish(other.start(started_at=midnight.isoformat()), 0)
+
+    url = f"/api/v1/projects/{sdk.project}/analytics/daily"
+    days = sdk.client.get(url, headers=sdk.owner).json()
+    assert [day["day"] for day in days] == [
+        (now.date() - timedelta(days=n)).isoformat() for n in range(29, -1, -1)
+    ]
+    assert {day["day"]: day["total"] for day in days if day["total"]} == {
+        now.date().isoformat(): 3,
+        (now.date() - timedelta(days=1)).isoformat(): 1,
+        (now.date() - timedelta(days=29)).isoformat(): 1,
+    }
+    assert (days[-1]["unverified"], days[-1]["not_evaluated"]) == (2, 1)
+
+    # Compare with a direct count, written differently from the one in the application.
+    query = """
+        SELECT count(*) FROM runs WHERE project_id = :project AND verdict = 'unverified'
+        AND to_char(started_at AT TIME ZONE 'UTC', 'YYYY-MM-DD') = :day
+    """
+    with engine.connect() as connection:
+        for day in days:
+            values = {"project": sdk.project, "day": day["day"]}
+            assert connection.scalar(text(query), values) == day["unverified"]
 
 
 def test_problems_come_only_from_the_latest_evaluation(sdk: Sdk) -> None:

@@ -1,10 +1,10 @@
 import { useApi } from "../api";
+import { ChartCard, DailyChart } from "../ChartCard";
+import { DAY_SERIES, formatDay, VERDICT_ORDER as ORDER } from "../chartData";
 import { Link } from "../router";
-import type { Overview, RunPage, Verdict } from "../types";
+import type { Day, Overview, RunPage } from "../types";
 import { Await, ruleName, Symbol, VERDICT_MEANINGS, VERDICTS } from "../ui";
 import { RunTable } from "./RunsPage";
-
-const ORDER: Verdict[] = ["verified", "unsupported", "unverified", "failed"];
 
 export function OverviewPage({ project }: { project: string }) {
   const overview = useApi<Overview>(`/projects/${project}/analytics/overview`);
@@ -18,6 +18,7 @@ export function OverviewPage({ project }: { project: string }) {
           <>
             <Claims data={data} />
             <Verdicts data={data} project={project} />
+            <Daily project={project} />
             <Problems data={data} />
             <section>
               <div className="mb-2 flex items-baseline justify-between">
@@ -86,6 +87,55 @@ function Verdicts({ data, project }: { data: Overview; project: string }) {
         </p>
       )}
     </section>
+  );
+}
+
+function Daily({ project }: { project: string }) {
+  const days = useApi<Day[]>(`/projects/${project}/analytics/daily`);
+  return (
+    <Await of={days}>
+      {(all) => (
+        <ChartCard
+          title="Verdicts by day"
+          note="Runs by the day they started (UTC), for the last 30 days."
+          series={DAY_SERIES}
+          height={220}
+          chart={<DailyChart days={all} />}
+        >
+          <details className="mt-3 text-sm">
+            <summary className="link cursor-pointer">Show as a table</summary>
+            <div className="overflow-x-auto">
+              <table className="mt-2 w-full text-right tabular-nums">
+                <thead className="text-muted">
+                  <tr>
+                    <th className="py-1 text-left font-normal">Day</th>
+                    {DAY_SERIES.map(({ key, label }) => (
+                      <th key={key} className="py-1 pl-4 font-normal">
+                        {label}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {all
+                    .filter((day) => day.total)
+                    .map((day) => (
+                      <tr key={day.day} className="border-t border-line">
+                        <th scope="row" className="py-1 text-left font-normal">{formatDay(day.day)}</th>
+                        {DAY_SERIES.map(({ key }) => (
+                          <td key={key} className="py-1 pl-4">
+                            {day[key as keyof Day]}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </div>
+          </details>
+        </ChartCard>
+      )}
+    </Await>
   );
 }
 

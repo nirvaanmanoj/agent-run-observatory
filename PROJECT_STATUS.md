@@ -1,6 +1,6 @@
 # Project Status
 
-Last updated: 2026-12-28
+Last updated: 2026-12-29
 
 ## What this is
 
@@ -9,23 +9,24 @@ defined success criteria with deterministic rules, and shows the results in a we
 
 ## Where we are
 
-**Milestones 0 to 7 are complete.** The site is public. Do not start milestone 8 without approval.
+**Milestones 0 to 8 are complete.** The site is public. Do not start milestone 9 without approval.
 
 - Built: accounts and login sessions, projects, API keys, trace ingestion, listing and reading runs,
   the Python SDK, one example agent, versioned success criteria, deterministic evaluation with history,
   the dashboard (login, projects, API keys, overview, run explorer, trace view), two demo agents with eight
-  tasks, the public demo at `/demo`, the benchmark with published results
-- Not started: milestones 8-10 (charts and benchmark pages, hardening, final documentation)
+  tasks, the public demo at `/demo`, the benchmark with published results, a chart
+  of verdicts by day, benchmark pages
+- Not started: milestones 9-10 (hardening, final documentation and optional LLM mode)
 - Live site: https://agent-run-observatory-998.pages.dev (the address without `-998` is someone else's project)
 - Live backend: https://agent-run-observatory-api.onrender.com. Blueprint on Render, database on Neon
 
 Database: `users`, `sessions`, `refresh_tokens`, `projects`, `api_keys`, `runs`, `events`,
-`criteria`, `evaluations`, `findings`. Migrations 0001-0006. Planned tables are in `docs/ARCHITECTURE.md`.
+`criteria`, `evaluations`, `findings`, `benchmarks`. Migrations 0001-0007.
 
 API under `/api/v1`: `/health`, `/health/ready`, `/auth/{register,login,refresh,logout,me}`,
 `/projects`, `/projects/{id}/api-keys`, `/projects/{id}/runs`,
 `/projects/{id}/criteria`, `/projects/{id}/runs/{run_id}/evaluations`,
-`/projects/{id}/analytics/overview`, `/public/demo/{choices,runs}`, and for the SDK `POST /runs`,
+`/projects/{id}/analytics/{overview,daily}`, `/projects/{id}/benchmarks`, `/public/demo/{choices,runs}`, and for the SDK `POST /runs`,
 `/runs/{id}/events`, `/runs/{id}/finish`.
 
 Environment variables: `DATABASE_URL`, `SECRET_KEY`, `ENVIRONMENT`, `ALLOWED_ORIGINS`,
@@ -49,16 +50,16 @@ Environment variables: `DATABASE_URL`, `SECRET_KEY`, `ENVIRONMENT`, `ALLOWED_ORI
   `@tool`), `_values.py`, `_transport.py`, `_redaction.py` (must be identical to the backend's copy)
 - `examples/repair_agent`: agent that fixes a real bug, with its `criteria.json`. `examples/local.py`: create a key, print a trace and verdict
 - `backend/app/storage.py`: storage limits
-- `backend/app/analytics.py`: totals for the overview page
-- `frontend/src`: `api.ts` (session, refresh, retries), `router.tsx`, `trace.ts`, `types.ts` (must match the
+- `backend/app/analytics.py`: totals for the overview page. `backend/app/benchmarks.py`: comparisons
+- `frontend/src`: `charts.tsx` (the only Recharts code), `ChartCard.tsx`, `chartData.ts`, `api.ts` (session, refresh, retries), `router.tsx`, `trace.ts`, `types.ts` (must match the
   API), `ui.tsx`, `pages/`; `testServer.ts` fakes the API in tests
 - `scripts/db.ps1`: start and stop local PostgreSQL. `compose.yaml`: database and backend
 - `.github/workflows/ci.yml`: lint, tests, frontend build, Compose recovery and persistence test
 
 ## Tests
 
-Passing locally and in CI on 2026-12-28: backend (298, including the SDK and example agent against the
-real API), SDK (57, on Python 3.11 and 3.13), frontend (25), all linting, type check, build.
+Passing locally and in CI on 2026-12-29: backend (305, including the SDK and example agent against the
+real API), SDK (57, on Python 3.11 and 3.13), frontend (28), all linting, type check, build.
 SDK tests must not assume how events are split into batches, because that depends on thread timing.
 CI also checks that Compose recovers from a database restart and keeps its data. Checked by hand: one running app process recovered from a database stop, restart and crash.
 
@@ -97,5 +98,5 @@ None.
 
 ## Next steps
 
-1. Milestone 8, after approval: charts over time and benchmark pages, with the `benchmarks` table.
+1. Milestone 9, after approval: end-to-end tests in a real browser and a security review.
 2. Before inviting many users: password reset, email check and account deletion.

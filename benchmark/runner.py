@@ -42,7 +42,7 @@ def run_all(client: Client, api: Api, repetitions: int) -> list[dict[str, Any]]:
         for agent in AGENTS.values()
     ]
     for result in results:
-        run = api("GET", f"/runs/{result.pop('run_id')}", None)
+        run = api("GET", f"/runs/{result['run_id']}", None)
         if not run["trace_complete"] or run["verdict"] is None:
             raise RuntimeError(f"No complete trace or no verdict for {result}.")
         result["claimed"] = run["status"] == "succeeded"
@@ -76,6 +76,13 @@ def run_one(client: Client, agent: Agent, task: Task, repetition: int) -> dict[s
         "repetition": repetition,
         "completed": really_completed(task.key, workspace.files),
     }
+
+
+def upload(api: Api, results: list[dict[str, Any]], code_version: str, environment: str) -> str:
+    """Store the comparison, so the dashboard can show it. Returns its ID."""
+    checked = [{"run_id": r["run_id"], "completed": r["completed"]} for r in results]
+    body = {"code_version": code_version, "environment": environment, "results": checked}
+    return api("POST", "/benchmarks", body)["id"]
 
 
 def summarise(results: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:

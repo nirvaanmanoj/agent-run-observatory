@@ -193,7 +193,7 @@ def delete_expired_runs(db: Session) -> None:
     """Remove a few expired runs each time a run starts, so no scheduler is needed."""
     expired = (
         select(Run.id)
-        .where(Run.expires_at < datetime.now(UTC))
+        .where(Run.expires_at < datetime.now(UTC), Run.benchmark_id.is_(None))
         .limit(20)
         .with_for_update(skip_locked=True)
     )
