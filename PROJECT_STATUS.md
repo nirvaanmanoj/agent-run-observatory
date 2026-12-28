@@ -83,6 +83,7 @@ Known warning: Starlette deprecates `httpx` in its test client in favour of `htt
 
 - Folder: `C:\dev\agent-run-observatory`. The old OneDrive copy is a frozen backup; do not edit it.
 - GitHub: https://github.com/nirvaanmanoj/agent-run-observatory (public), branch `main`
+- License: MIT. `sdk/LICENSE` is a copy, so that the installed SDK includes it
 - Commits must use the user's GitHub noreply email, set for this repository only.
 - Latest commit: run `git log -1`
 

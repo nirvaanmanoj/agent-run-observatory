@@ -139,3 +139,7 @@ npm.cmd test
 npm.cmd run build
 npm.cmd run e2e
 ```
+
+## License
+
+[MIT](LICENSE)
