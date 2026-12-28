@@ -13,6 +13,10 @@ FAKE_SECRETS = {
     "slack": "xoxb-" + "1234567890-abcdef",
     "ours": "aro_" + "a1B2" * 8,
     "jwt": "eyJhbGciOi." + "eyJzdWIiOi." + "c2lnbmF0dXJl",
+    "jwt after a prefix": "session-eyJhbGciOi." + "eyJzdWIiOi." + "c2lnbmF0dXJl",
+    "gitlab": "glpat-" + "a1B2" * 5,
+    "npm": "npm_" + "a1B2" * 9,
+    "hugging face": "hf_" + "a1B2" * 9,
     "private key": "-----BEGIN RSA " + "PRIVATE KEY-----\nMIIabc\n-----END RSA PRIVATE KEY-----",
     "cut private key": "-----BEGIN " + "PRIVATE KEY-----\nMIIabc",
 }
@@ -27,6 +31,7 @@ def test_known_secret_formats_are_removed(secret: str) -> None:
     ("text", "expected"),
     [
         ("Authorization: Bearer abcdef123456", f"Authorization: Bearer {REDACTED}"),
+        ("Authorization: Basic Ym9iOmh1bnRlcjI=", f"Authorization: Basic {REDACTED}"),
         ("postgresql://bob:hunter2@db/x", f"postgresql://{REDACTED}@db/x"),
         ("password=hunter2 user=bob", f"password={REDACTED} user=bob"),
         ('{"api_key": "hunter2"}', f'{{"api_key": "{REDACTED}"}}'),
@@ -73,8 +78,14 @@ def test_large_and_unusual_values_become_storable() -> None:
     assert "nested too deeply" in json.dumps(clean_json(deep, 1000))
 
 
-@pytest.mark.parametrize("text", ["password " * 20_000, "://a:" * 40_000, "-----BEGIN " * 20_000])
+@pytest.mark.parametrize(
+    "text",
+    # As large as a request can be. "eyJ-" once needed about an hour at this size.
+    [part * (1_000_000 // len(part)) for part in ("eyJ-", "eyJaaaaa.", "sk-", "a", "npm_")]
+    + ["password " * 20_000, "://a:" * 40_000, "-----BEGIN " * 20_000],
+    ids=lambda text: text[:9],
+)
 def test_hostile_text_is_processed_quickly(text: str) -> None:
     started = time.perf_counter()
     clean_text(text, 1000)
-    assert time.perf_counter() - started < 2
+    assert time.perf_counter() - started < 10  # about 2 on a slow laptop

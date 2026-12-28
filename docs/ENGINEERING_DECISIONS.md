@@ -164,6 +164,12 @@ or an origin without https stops the backend, instead of running with less prote
 **18e. Pages, although Cloudflare now suggests Workers for new projects.** Pages is still supported and needs no
 extra tool. The forwarder is one standard function, so moving later is small.
 
+## End-to-end tests
+
+**22. A few browser tests over the whole system, instead of many.** They use the built dashboard, the real
+forwarder and security headers, the real backend and PostgreSQL. A small local server stands in for Cloudflare.
+Details are covered by the faster tests. Playwright is a development-only dependency and uses the installed Chrome.
+
 ## Benchmark
 
 **19. An independent checker decides whether a task was really completed.** It inspects the resulting

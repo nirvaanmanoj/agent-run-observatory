@@ -1,6 +1,6 @@
 # Architecture
 
-Status: **built, apart from hardening (milestone 9).** Built: health checks, login sessions, projects, API keys, trace ingestion,
+Status: **built.** Built: health checks, login sessions, projects, API keys, trace ingestion,
 listing and reading runs, the SDK, one example agent, criteria, evaluations, the dashboard, the public demo and
 the benchmark, with charts of both.
 Reasons for these choices are in `ENGINEERING_DECISIONS.md`.
@@ -154,11 +154,12 @@ Alembic migrations are committed to Git, and CI applies them to an empty Postgre
 |---|---|
 | Request body | 1 MB |
 | Events | 100 per batch, 5,000 per run |
-| Stored data | 3 MB per run, 50 MB per user. At 700 MB in total the server accepts no new runs |
+| Stored data | 3 MB of events per run; 50 MB per user, including criteria and evaluations. At 700 MB in total the server accepts no new data |
 | Text or JSON field | 16,000 characters; longer values are shortened, not rejected |
 | Projects, active keys, stored runs, benchmarks | 20 per user, 20 per project, 2,000 per project, 50 per project |
-| Criteria versions, evaluations | 1,000 per project, 100 per run |
-| Requests | API key: 600 a minute. Logged-in user: 300 a minute. Auth routes: 60 a minute per address |
+| Criteria | 200 versions per project, 30,000 characters each |
+| Evaluations | 20 per run, 150 findings each. Findings that affect the verdict come first and are never cut |
+| Requests | API key: 600 a minute. Logged-in user: 300 a minute. Auth routes: 60 a minute per address. Evaluating again: 60 a minute per user |
 | Login attempts | 10 per 15 minutes for one address and email |
 | Registration | 10 an hour per address |
 | Public demo | 20 runs per 10 minutes and 120 requests a minute per address; 500 runs an hour in total |

@@ -4,6 +4,8 @@ from typing import Any
 
 import pytest
 from app import runs, storage
+from fastapi import HTTPException
+from sqlalchemy.orm import Session
 from test_runs import Sdk, an_event, new_sdk, sdk
 
 __all__ = ["sdk"]  # a fixture used below
@@ -56,3 +58,41 @@ def test_a_nearly_full_database_accepts_no_new_data(
     url = f"{base}/runs/{run}/evaluations"
     assert sdk.client.post(url, headers=sdk.owner).status_code == 409
     assert sdk.read(run)["status"] == "succeeded"
+
+
+def test_criteria_and_evaluations_count_as_stored_data(
+    sdk: Sdk, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    base = f"/api/v1/projects/{sdk.project}"
+    run = sdk.start()
+    sdk.send(run, *(an_event(n, name=f"tool-{n}", status="error") for n in range(1, 51)))
+    before = used(sdk)
+    sdk.finish(run, 50)
+    after_evaluation = used(sdk)
+    assert after_evaluation > before + 5_000  # 50 findings
+
+    body = {"evidence": [{"description": f"{n} proof", "step": "s"} for n in range(50)]}
+    sdk.client.put(f"{base}/criteria/a", json=body, headers=sdk.owner)
+    assert used(sdk) > after_evaluation
+
+    monkeypatch.setattr(storage, "MAX_USER_BYTES", used(sdk))
+    assert sdk.client.put(f"{base}/criteria/b", json={}, headers=sdk.owner).status_code == 409
+    url = f"{base}/runs/{run}/evaluations"
+    assert sdk.client.post(url, headers=sdk.owner).status_code == 409
+
+
+def used(sdk: Sdk) -> int:
+    """The smallest limit that would still accept new data, found by trying."""
+    engine = sdk.client.app.state.engine  # type: ignore[attr-defined]
+    low, high = 0, storage.MAX_USER_BYTES
+    with Session(engine) as db:
+        while low < high:
+            middle = (low + high) // 2
+            with pytest.MonkeyPatch.context() as patch:
+                patch.setattr(storage, "MAX_USER_BYTES", middle)
+                try:
+                    storage.require_user_quota(db, sdk.project)
+                    high = middle
+                except HTTPException:
+                    low = middle + 1
+    return low - 1

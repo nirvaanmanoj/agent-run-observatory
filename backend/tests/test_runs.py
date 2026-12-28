@@ -302,7 +302,7 @@ def test_bad_cursor_is_a_client_error(client: TestClient, sdk: Sdk, cursor: str)
 
 def test_secrets_never_reach_the_database(sdk: Sdk, engine: Engine) -> None:
     secret = "ghp_" + "a1B2" * 9
-    run = sdk.start(task=f"use {secret}", agent_config={"password": "hunter2"})
+    run = sdk.start(task=f"use {secret}", agent_config={"password": "hunter2"}, agent_name=secret)
     sdk.send(
         run,
         an_event(1, name=secret, input={"token": "hunter2"}, output=[secret], error=secret),
@@ -313,7 +313,7 @@ def test_secrets_never_reach_the_database(sdk: Sdk, engine: Engine) -> None:
     stored = repr(rows)
     assert "hunter2" not in stored
     assert secret not in stored
-    assert stored.count("[REDACTED]") == 8
+    assert stored.count("[REDACTED]") == 9
 
 
 def test_unusual_json_is_stored_or_rejected_but_never_crashes(sdk: Sdk) -> None:

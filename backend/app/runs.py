@@ -21,7 +21,7 @@ from sqlalchemy import ColumnElement, and_, case, delete, func, insert, or_, sel
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
-from app.dependencies import DbSession, IngestKey, ManagedProject
+from app.dependencies import DbSession, IngestKey, Limiter, ManagedProject
 from app.evaluation.criteria import TaskKey
 from app.evaluation.engine import Verdict
 from app.evaluations import EvaluationOut, evaluate_run, evaluation_history
@@ -68,7 +68,7 @@ class NewRun(BaseModel):
     id: uuid.UUID
     task: Text
     task_key: TaskKey | None = None
-    agent_name: Name
+    agent_name: Annotated[Name, AfterValidator(lambda v: clean_text(v, 100))]
     agent_config: Json = Field(default_factory=dict)
     started_at: Time
 
@@ -388,14 +388,19 @@ def get_run(run_id: uuid.UUID, project: ManagedProject, db: DbSession) -> RunDet
 
 
 @read.post("/{run_id}/evaluations")
-def evaluate_again(run_id: uuid.UUID, project: ManagedProject, db: DbSession) -> EvaluationOut:
+def evaluate_again(
+    run_id: uuid.UUID, project: ManagedProject, db: DbSession, limiter: Limiter
+) -> EvaluationOut:
     """Use the current criteria. If nothing changed, return the existing evaluation."""
+    # The most expensive request, so it has a lower limit than the others.
+    limiter.check("evaluate", str(project.owner_id), limit=60, seconds=60)
     run = locked_run(db, run_id, project.id)
     still_active = select(Run.id).where(
         Run.id == run_id, Run.reported_status == "running", ~is_abandoned()
     )
     if db.scalar(still_active):
         raise HTTPException(409, "This run is still in progress.")
+    require_user_quota(db, project.id)
     require_free_space(db)
     return EvaluationOut.of(evaluate_run(db, run))
 

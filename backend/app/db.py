@@ -3,9 +3,10 @@
 import logging
 import time
 from collections.abc import Iterator
+from typing import Any
 
 from fastapi import Request
-from sqlalchemy import Engine, create_engine, text
+from sqlalchemy import Engine, create_engine, make_url, text
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
@@ -14,6 +15,11 @@ logger = logging.getLogger(__name__)
 
 def make_engine(database_url: str) -> Engine:
     """Create the connection pool. No connection is opened until it is first used."""
+    connect_args: dict[str, Any] = {"connect_timeout": 10}  # a sleeping database needs time to wake
+    if make_url(database_url).query.get("sslmode") in ("require", "verify-ca", "verify-full"):
+        # Encryption alone does not prove who answers. This does: the server must know our password
+        # and hold the same encrypted connection, so nobody can sit in between.
+        connect_args["channel_binding"] = "require"
     return create_engine(
         database_url,
         # Test each pooled connection before use, so a database restart is invisible to requests.
@@ -21,7 +27,8 @@ def make_engine(database_url: str) -> Engine:
         pool_recycle=300,
         pool_size=5,
         max_overflow=5,
-        connect_args={"connect_timeout": 10},  # a sleeping database needs a moment to wake
+        connect_args=connect_args,
+        hide_parameters=True,  # error messages go to the log, and values can be private
     )
 
 

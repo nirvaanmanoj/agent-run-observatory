@@ -26,6 +26,7 @@ export const CLAIMS: Record<Status, string> = {
 };
 
 const RULES: Record<string, string> = {
+  more_findings: "More findings",
   unsupported_claim: "Unsupported success claim",
   unexpected_failure_report: "Reported failure despite good evidence",
   incomplete_trace: "Incomplete trace",

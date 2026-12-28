@@ -16,10 +16,11 @@ from app.evaluation.criteria import Criteria, TaskKey
 from app.evaluation.engine import ENGINE_VERSION, Verdict, evaluate
 from app.evaluation.trace import build_trace
 from app.models import CriteriaVersion, EvaluationRecord, Event, FindingRecord, Project, Run
-from app.storage import require_free_space
+from app.storage import require_free_space, require_user_quota, size_of
 
-MAX_CRITERIA_VERSIONS = 1_000  # per project
-MAX_EVALUATIONS_PER_RUN = 100
+MAX_CRITERIA_VERSIONS = 200  # per project
+MAX_CRITERIA_BYTES = 30_000
+MAX_EVALUATIONS_PER_RUN = 20
 
 router = APIRouter(prefix="/projects/{project_id}/criteria", tags=["criteria"])
 
@@ -97,12 +98,15 @@ def save_criteria(
     # Lock the project, so two edits at once cannot take the same version number.
     db.execute(select(Project.id).where(Project.id == project.id).with_for_update(key_share=True))
     definition = body.model_dump(mode="json", exclude_none=True)
+    if size_of(definition) > MAX_CRITERIA_BYTES:
+        raise HTTPException(422, "These criteria are too large.")
     latest = latest_criteria(db, project.id, task_key)
     if latest and _as_text(latest.definition) == _as_text(definition):
         return CriteriaOut.model_validate(latest)
     count = select(func.count()).where(CriteriaVersion.project_id == project.id)
     if (db.scalar(count) or 0) >= MAX_CRITERIA_VERSIONS:
         raise HTTPException(409, "This project has reached its limit of criteria versions.")
+    require_user_quota(db, project.id)
     require_free_space(db)
     created = CriteriaVersion(
         project_id=project.id,
@@ -204,6 +208,7 @@ def evaluate_run(db: Session, run: Run) -> EvaluationRecord:
         record.number = latest.number + 1
     db.add(record)
     run.verdict = record.verdict
+    run.stored_bytes += size_of([[f.message, f.events] for f in record.findings])
     db.commit()
     return record
 

@@ -9,14 +9,14 @@ defined success criteria with deterministic rules, and shows the results in a we
 
 ## Where we are
 
-**Milestones 0 to 8 are complete.** The site is public. Do not start milestone 9 without approval.
+**Milestones 0 to 9 are complete.** The site is public. Do not start milestone 10 without approval.
 
 - Built: accounts and login sessions, projects, API keys, trace ingestion, listing and reading runs,
   the Python SDK, one example agent, versioned success criteria, deterministic evaluation with history,
   the dashboard (login, projects, API keys, overview, run explorer, trace view), two demo agents with eight
   tasks, the public demo at `/demo`, the benchmark with published results, a chart
-  of verdicts by day, benchmark pages
-- Not started: milestones 9-10 (hardening, final documentation and optional LLM mode)
+  of verdicts by day, benchmark pages, end-to-end browser tests, a security review with fixes
+- Not started: milestone 10 (final documentation and optional LLM mode)
 - Live site: https://agent-run-observatory-998.pages.dev (the address without `-998` is someone else's project)
 - Live backend: https://agent-run-observatory-api.onrender.com. Blueprint on Render, database on Neon
 
@@ -37,6 +37,7 @@ Environment variables: `DATABASE_URL`, `SECRET_KEY`, `ENVIRONMENT`, `ALLOWED_ORI
 - `docs/PROJECT_PLAN.md`: milestones, benchmark, hosting
 - `docs/ARCHITECTURE.md`: schema, API, SDK and login session design
 - `docs/ENGINEERING_DECISIONS.md`: choices and trade-offs
+- `docs/SECURITY.md`: review results and accepted risks
 - `docs/DEPLOYMENT.md`: hosting setup. `render.yaml`: backend. `frontend/functions/api/[[path]].ts`: forwarder
   on Cloudflare. `frontend/public/_headers`: security headers
 - `docs/DEVELOPMENT.md`: setup and daily commands
@@ -53,19 +54,19 @@ Environment variables: `DATABASE_URL`, `SECRET_KEY`, `ENVIRONMENT`, `ALLOWED_ORI
 - `backend/app/analytics.py`: totals for the overview page. `backend/app/benchmarks.py`: comparisons
 - `frontend/src`: `charts.tsx` (the only Recharts code), `ChartCard.tsx`, `chartData.ts`, `api.ts` (session, refresh, retries), `router.tsx`, `trace.ts`, `types.ts` (must match the
   API), `ui.tsx`, `pages/`; `testServer.ts` fakes the API in tests
+- `frontend/e2e`: browser tests, and `server.mjs`, which stands in for Cloudflare. Settings in `playwright.config.mjs`
 - `scripts/db.ps1`: start and stop local PostgreSQL. `compose.yaml`: database and backend
 - `.github/workflows/ci.yml`: lint, tests, frontend build, Compose recovery and persistence test
 
 ## Tests
 
-Passing locally and in CI on 2026-12-29: backend (305, including the SDK and example agent against the
-real API), SDK (57, on Python 3.11 and 3.13), frontend (28), all linting, type check, build.
+Passing locally and in CI on 2026-12-29: backend (323, including the SDK and example agent against the
+real API), SDK (57, on Python 3.11 and 3.13), frontend (28), browser tests (4), all linting, type check, build.
 SDK tests must not assume how events are split into batches, because that depends on thread timing.
 CI also checks that Compose recovers from a database restart and keeps its data. Checked by hand: one running app process recovered from a database stop, restart and crash.
 
-The dashboard was also checked by hand-written script in real Chrome against the real backend: waking up, login,
-several tabs refreshing at once, logout, phone width, dark mode. That script is not in the repository;
-milestone 9 adds proper end-to-end tests.
+Browser tests and backend tests share the test database, so never run them at the same time.
+Waking up a sleeping server and dark mode were checked in Chrome by hand, not by the browser tests.
 
 Checked on the live site on 2026-12-28: login and the trace view on a laptop and a phone (by the user), a trace
 sent by the SDK, the run still there after a redeploy, security headers, refusal of other origins, and the
@@ -98,5 +99,5 @@ None.
 
 ## Next steps
 
-1. Milestone 9, after approval: end-to-end tests in a real browser and a security review.
+1. Milestone 10, after approval: final documentation and the optional LLM mode.
 2. Before inviting many users: password reset, email check and account deletion.

@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 from app.evaluation.criteria import Check, Criteria
-from app.evaluation.engine import Evaluation, Verdict, evaluate
+from app.evaluation.engine import MAX_FINDINGS, Evaluation, Verdict, evaluate
 from app.evaluation.rules import RULES, Answer, Effect, Finding, Severity, apply_check
 from app.evaluation.trace import Trace, build_trace
 from pydantic import ValidationError
@@ -462,3 +462,18 @@ def test_a_new_rule_needs_no_engine_change() -> None:
 def test_invalid_criteria_are_rejected(definition: dict[str, Any]) -> None:
     with pytest.raises(ValidationError):
         Criteria.model_validate(definition)
+
+
+def test_thousands_of_problems_are_shortened_without_changing_the_verdict() -> None:
+    calls = [Call(f"tool-{n}", error="failed") for n in range(500)]
+    criteria = Criteria.model_validate(
+        {
+            "expected_steps": [{"name": f"missing-{n}"} for n in range(50)],
+            "evidence": [{"description": f"proof {n}", "step": "missing"} for n in range(50)],
+        }
+    )
+    result = evaluate(trace_of(events_for(*calls)), criteria)
+    assert result.verdict is Verdict.UNSUPPORTED
+    assert len(result.findings) == MAX_FINDINGS + 2  # the summary first, and the note last
+    assert sum(f.effect is Effect.UNPROVEN for f in result.findings) == 100
+    assert result.findings[-1].message.startswith("451 more findings")  # and one for too many calls

@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { fakeServer, loggedOut, ready, token, type Handler } from "./testServer";
 
 const PROJECT = "11111111-2222-3333-4444-555555555555";
@@ -70,6 +70,11 @@ const signedIn: Record<string, Handler> = {
   "POST /auth/refresh": token("t"),
   [`GET ${API}`]: () => [200, { id: PROJECT, name: "Demo", created_at: run.started_at }],
 };
+
+// Loading the chart library takes seconds on a busy computer, longer than a test waits for an element.
+beforeAll(async () => {
+  await import("./charts");
+}, 60_000);
 
 async function open(path: string, handlers: Record<string, Handler>) {
   const server = fakeServer(handlers);

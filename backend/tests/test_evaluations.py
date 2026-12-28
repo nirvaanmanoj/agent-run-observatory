@@ -265,10 +265,10 @@ def test_changing_criteria_keeps_old_evaluations(setup: Setup, tmp_path: Path) -
 def test_new_engine_version_adds_an_evaluation(sdk: Sdk, monkeypatch: pytest.MonkeyPatch) -> None:
     run = sdk.start()
     sdk.finish(run, 0)
-    monkeypatch.setattr(evaluations, "ENGINE_VERSION", 2)
+    monkeypatch.setattr(evaluations, "ENGINE_VERSION", 98)
     url = f"/api/v1/projects/{sdk.project}/runs/{run}/evaluations"
     assert sdk.client.post(url, headers=sdk.owner).json()["number"] == 2
-    monkeypatch.setattr(evaluations, "ENGINE_VERSION", 3)
+    monkeypatch.setattr(evaluations, "ENGINE_VERSION", 99)
     monkeypatch.setattr(evaluations, "MAX_EVALUATIONS_PER_RUN", 2)
     assert sdk.client.post(url, headers=sdk.owner).status_code == 409
 
@@ -385,6 +385,21 @@ def test_criteria_limit_and_unknown_task(sdk: Sdk, monkeypatch: pytest.MonkeyPat
     assert sdk.client.put(f"{url}/a", json={}, headers=sdk.owner).status_code == 200
     assert sdk.client.put(f"{url}/b", json={}, headers=sdk.owner).status_code == 409
     assert sdk.client.get(f"{url}/b", headers=sdk.owner).status_code == 404
+
+
+def test_very_large_criteria_are_rejected(sdk: Sdk) -> None:
+    text = "\U0001f600" * 500
+    body = {"evidence": [{"description": text, "step": "s"}] * 50}
+    url = f"/api/v1/projects/{sdk.project}/criteria/a"
+    assert sdk.client.put(url, json=body, headers=sdk.owner).status_code == 422
+
+
+def test_evaluating_again_and_again_is_limited(sdk: Sdk) -> None:
+    run = sdk.start()
+    sdk.finish(run, 0)
+    url = f"/api/v1/projects/{sdk.project}/runs/{run}/evaluations"
+    codes = [sdk.client.post(url, headers=sdk.owner).status_code for _ in range(61)]
+    assert codes == [200] * 60 + [429]
 
 
 def test_deleting_runs_and_projects_removes_their_history(

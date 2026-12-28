@@ -1,7 +1,13 @@
+from typing import Any
+
+import pytest
+from app import db
+from app.db import make_engine
 from app.main import create_app
 from conftest import make_settings
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
+from sqlalchemy.exc import DBAPIError
 
 # Nothing listens on port 1, so every connection attempt fails.
 UNREACHABLE = "postgresql+psycopg://someuser:hunter2@127.0.0.1:1/private_db"
@@ -46,3 +52,28 @@ def test_recovers_after_the_database_drops_every_connection(
 
 def test_settings_do_not_print_the_password() -> None:
     assert "hunter2" not in repr(make_settings(UNREACHABLE))
+
+
+def test_responses_are_never_stored_or_treated_as_pages(client: TestClient) -> None:
+    for path in ("/api/v1/health", "/api/v1/auth/me", "/api/v1/missing"):
+        headers = client.get(path).headers
+        assert headers["Cache-Control"] == "no-store"
+        assert headers["X-Content-Type-Options"] == "nosniff"
+
+
+def test_database_errors_do_not_contain_private_values(engine: Engine) -> None:
+    own = make_engine(engine.url.render_as_string(hide_password=False))
+    with own.connect() as connection, pytest.raises(DBAPIError) as caught:
+        connection.execute(text("SELECT CAST(:value AS integer) / 0"), {"value": 424242})
+    own.dispose()
+    assert "424242" not in str(caught.value)
+
+
+@pytest.mark.parametrize(("query", "bound"), [("", False), ("?sslmode=require", True)])
+def test_encrypted_connections_also_prove_who_the_server_is(
+    query: str, bound: bool, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    used: dict[str, Any] = {}
+    monkeypatch.setattr(db, "create_engine", lambda url, **options: used.update(options))
+    make_engine(UNREACHABLE + query)
+    assert ("channel_binding" in used["connect_args"]) is bound

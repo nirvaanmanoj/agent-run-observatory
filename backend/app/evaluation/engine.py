@@ -9,7 +9,10 @@ from app.evaluation.rules import RULES, Effect, Finding, Rule, Severity
 from app.evaluation.trace import Trace
 
 # Increase this when a change could give an existing trace a different result.
-ENGINE_VERSION = 1
+ENGINE_VERSION = 2
+
+# Findings that affect the verdict come first and number about 100 at most, so none is ever cut.
+MAX_FINDINGS = 150
 
 
 class Verdict(enum.StrEnum):
@@ -32,7 +35,17 @@ def evaluate(trace: Trace, criteria: Criteria | None, rules: Sequence[Rule] = RU
     findings = [finding for rule in rules for finding in rule(trace, active)]
     verdict, reason = decide(trace, active, findings)
     conflict = conflict_with_claim(trace, active, verdict, findings)
-    return Evaluation(verdict, reason, tuple(conflict + findings))
+    return Evaluation(verdict, reason, tuple(conflict + shorten_list(findings)))
+
+
+def shorten_list(findings: list[Finding]) -> list[Finding]:
+    """A trace built to cause thousands of findings must not fill the database."""
+    left_out = findings[MAX_FINDINGS:]
+    if not left_out:
+        return findings
+    message = f"{len(left_out)} more findings that do not affect the verdict are not listed."
+    more = Finding("more_findings", Severity.INFO, Effect.NONE, message, left_out[0].events)
+    return [*findings[:MAX_FINDINGS], more]
 
 
 def decide(trace: Trace, criteria: Criteria, findings: list[Finding]) -> tuple[Verdict, str]:

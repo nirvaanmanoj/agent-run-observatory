@@ -28,8 +28,10 @@ _SECRET_VALUES = re.compile(
     r"|\bgh[pousr]_[A-Za-z0-9]{20,}|\bgithub_pat_\w{20,}"
     r"|\bAKIA[0-9A-Z]{16}\b|\bAIza[\w-]{30,}|\bxox[abeprs]-[\w-]{10,}"  # AWS, Google, Slack
     r"|\baro_[\w-]{20,}"  # our own API keys
-    r"|\beyJ[\w-]{5,}\.[\w-]{5,}\.[\w-]*"  # JSON web tokens
-    r"|(?<=bearer )\S{8,}",
+    r"|\bglpat-[\w-]{20,}|\bnpm_[A-Za-z0-9]{30,}|\bhf_[A-Za-z0-9]{30,}"  # GitLab, npm, Hugging Face
+    # JSON web tokens. "(?>" never tries a word twice, so crafted text cannot make this slow.
+    r"|(?<![\w-])(?>[\w-]*?eyJ[\w-]{5,})\.[\w-]{5,}\.[\w-]*"
+    r"|(?<=bearer )\S{8,}|(?<=authorization: basic )\S+",
     re.IGNORECASE | re.DOTALL,
 )
 _URL_LOGIN = re.compile(r"(?<=://)[^/\s:@]{0,200}:[^/\s@]{1,200}(?=@)")

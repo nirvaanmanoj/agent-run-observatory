@@ -45,10 +45,12 @@ the data folder to your own account if you share it.
 | Create a `SECRET_KEY` | `python -c "import secrets; print(secrets.token_urlsafe(48))"` |
 | Backend tests | `.venv\Scripts\python -m pytest backend` |
 | SDK tests | `.venv\Scripts\python -m pytest sdk` |
+| Browser tests | `npm.cmd run e2e` in `frontend`. Uses the installed Chrome |
 | Lint and format | `.venv\Scripts\ruff check .` and `.venv\Scripts\ruff format .` |
 
 PostgreSQL does not start with Windows. API documentation is at http://127.0.0.1:8000/docs.
 Backend tests **erase** the database in `TEST_DATABASE_URL`, and refuse any name not ending in `_test`.
+Browser tests use the same database, so do not run both at once. They start their own servers.
 
 ### Run the example agent
 

@@ -15,6 +15,7 @@ The [demo](https://agent-run-observatory-998.pages.dev/demo) needs no account.
 - [Plan and milestones](docs/PROJECT_PLAN.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Engineering decisions](docs/ENGINEERING_DECISIONS.md)
+- [Security review](docs/SECURITY.md): what is protected, and what is not
 - [Deployment guide](docs/DEPLOYMENT.md): Cloudflare Pages, Render and Neon
 - [Development guide](docs/DEVELOPMENT.md): database setup, daily commands, Docker Compose
 
@@ -103,4 +104,5 @@ npm.cmd run lint
 npm.cmd run typecheck
 npm.cmd test
 npm.cmd run build
+npm.cmd run e2e
 ```

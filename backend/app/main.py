@@ -52,12 +52,16 @@ def invalid_request(request: Request, error: Exception) -> JSONResponse:
     return JSONResponse({"detail": problems}, status_code=422)
 
 
-async def prevent_caching(
+async def add_safety_headers(
     request: Request, call_next: Callable[[Request], Awaitable[Response]]
 ) -> Response:
-    """Responses contain tokens and private traces, so nothing in between may store them."""
+    """Responses contain tokens and private traces, so nothing in between may store them.
+
+    They are data, so a browser must never guess that one is a page or a script.
+    """
     response = await call_next(request)
     response.headers["Cache-Control"] = "no-store"
+    response.headers["X-Content-Type-Options"] = "nosniff"
     return response
 
 
@@ -74,7 +78,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.rate_limiter = RateLimiter()
     app.add_middleware(LimitBodySize)
-    app.middleware("http")(prevent_caching)
+    app.middleware("http")(add_safety_headers)
     app.add_exception_handler(RequestValidationError, invalid_request)
     app.add_exception_handler(OperationalError, database_unavailable)
     app.add_exception_handler(TimeoutError, database_unavailable)  # no free pooled connection
