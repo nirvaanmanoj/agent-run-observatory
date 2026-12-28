@@ -1,4 +1,4 @@
-"""Try the examples against a local server, until the dashboard exists.
+"""Prepare the examples and show their results in the terminal.
 
 python -m examples.local setup   create or log in to an account, save an API key in .env and store
                                  the success criteria for the repair agent

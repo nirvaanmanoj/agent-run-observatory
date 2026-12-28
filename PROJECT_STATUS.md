@@ -9,14 +9,14 @@ defined success criteria with deterministic rules, and shows the results in a we
 
 ## Where we are
 
-**Milestones 0 to 9 are complete.** The site is public. Do not start milestone 10 without approval.
+**Milestones 0 to 9 are complete, and the documentation part of milestone 10.** The site is public.
 
 - Built: accounts and login sessions, projects, API keys, trace ingestion, listing and reading runs,
   the Python SDK, one example agent, versioned success criteria, deterministic evaluation with history,
   the dashboard (login, projects, API keys, overview, run explorer, trace view), two demo agents with eight
   tasks, the public demo at `/demo`, the benchmark with published results, a chart
   of verdicts by day, benchmark pages, end-to-end browser tests, a security review with fixes
-- Not started: milestone 10 (final documentation and optional LLM mode)
+- Not started: the optional LLM mode. The user must choose an option first, because it can cost money
 - Live site: https://agent-run-observatory-998.pages.dev (the address without `-998` is someone else's project)
 - Live backend: https://agent-run-observatory-api.onrender.com. Blueprint on Render, database on Neon
 
@@ -34,6 +34,7 @@ Environment variables: `DATABASE_URL`, `SECRET_KEY`, `ENVIRONMENT`, `ALLOWED_ORI
 
 ## Important files
 
+- `README.md`: quick start. `sdk/README.md`: SDK guide; a test runs its code, so keep exactly two Python blocks
 - `docs/PROJECT_PLAN.md`: milestones, benchmark, hosting
 - `docs/ARCHITECTURE.md`: schema, API, SDK and login session design
 - `docs/ENGINEERING_DECISIONS.md`: choices and trade-offs
@@ -60,7 +61,7 @@ Environment variables: `DATABASE_URL`, `SECRET_KEY`, `ENVIRONMENT`, `ALLOWED_ORI
 
 ## Tests
 
-Passing locally and in CI on 2026-12-29: backend (323, including the SDK and example agent against the
+Passing locally and in CI on 2026-12-29: backend (324, including the SDK and example agent against the
 real API), SDK (57, on Python 3.11 and 3.13), frontend (28), browser tests (4), all linting, type check, build.
 SDK tests must not assume how events are split into batches, because that depends on thread timing.
 CI also checks that Compose recovers from a database restart and keeps its data. Checked by hand: one running app process recovered from a database stop, restart and crash.
@@ -72,6 +73,9 @@ Checked on the live site on 2026-12-28: login and the trace view on a laptop and
 sent by the SDK, the run still there after a redeploy, security headers, refusal of other origins, and the
 address limit (60 a minute) through the site and directly, also with forged addresses. After 19 idle
 minutes the backend first answered 502 and was ready after 29 seconds (measured once).
+
+The README's Windows steps were followed in a fresh clone on 2026-12-29, up to a verified run of the example
+agent. PostgreSQL was already installed, so its installation steps were not repeated.
 
 Known warning: Starlette deprecates `httpx` in its test client in favour of `httpx2`. Harmless for now.
 
@@ -99,5 +103,5 @@ None.
 
 ## Next steps
 
-1. Milestone 10, after approval: final documentation and the optional LLM mode.
+1. The optional LLM mode, only if the user chooses it. It may explain findings but never decides a verdict.
 2. Before inviting many users: password reset, email check and account deletion.

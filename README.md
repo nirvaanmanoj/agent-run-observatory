@@ -5,12 +5,15 @@ Record what a Python AI agent does, then check whether it really achieved its go
 **An agent claiming success does not mean the task succeeded.** This project compares the claim
 with recorded evidence, using deterministic rules instead of asking another LLM.
 
-> **Status: early development.** The Python SDK sends traces, and the backend stores and evaluates them.
-> A web dashboard shows each claim beside the evidence. "Agent Run Observatory" is a temporary name.
+![A demo run: the agent says it succeeded, and the evidence shows that it did not](docs/images/false-claim.png)
 
-**Live site: https://agent-run-observatory-998.pages.dev** (free hosting: the first visit after a quiet period can take about a minute).
-The [demo](https://agent-run-observatory-998.pages.dev/demo) needs no account.
+**Live site: https://agent-run-observatory-998.pages.dev.** The
+[demo](https://agent-run-observatory-998.pages.dev/demo) needs no account. Hosting is free, so the first visit
+after a quiet period can take about a minute.
 
+> **Status:** a working personal project, not a commercial service. "Agent Run Observatory" is a temporary name.
+
+- [SDK guide](sdk/README.md): record your own agent and say what success means
 - [Current status](PROJECT_STATUS.md)
 - [Plan and milestones](docs/PROJECT_PLAN.md)
 - [Architecture](docs/ARCHITECTURE.md)
@@ -29,7 +32,7 @@ from agent_run_observatory import Client, tool
 def search(query: str) -> list[str]: ...
 
 
-with Client(api_key="aro_...", url="http://127.0.0.1:8000") as client:
+with Client() as client:  # reads ARO_API_KEY and ARO_URL
     with client.run(task="Fix the bug", agent_name="fixer") as run:
         search("bug")
         with run.tool("run_tests", input={"path": "tests"}) as step:
@@ -40,7 +43,7 @@ with Client(api_key="aro_...", url="http://127.0.0.1:8000") as client:
 Events are sent in the background. If the server is down, the agent carries on, and anything lost is
 reported as a gap in the trace. The SDK uses only Python's standard library.
 
-To see the results, run the dashboard: `npm.cmd run dev` in `frontend`, then http://localhost:5173.
+The [SDK guide](sdk/README.md) shows how to install it and send your first run to the live site.
 
 [examples/repair_agent](examples/repair_agent) is a working agent that finds and fixes a bug by editing
 code and running tests. The [development guide](docs/DEVELOPMENT.md) shows how to run it.
@@ -75,20 +78,50 @@ were missed and why.
 Every problem found is explained and points to the events that show it. Repeated calls, loops and tool
 failures are reported too. See [the rules](docs/ARCHITECTURE.md#evaluation).
 
-## Set up on Windows
+## Run it on Windows
 
-Needs Python 3.13, Node.js 26 and PostgreSQL 18 (see the development guide). Run in PowerShell from the project folder:
+Needs Git, Python 3.13, Node.js 26 and PostgreSQL 18. The
+[development guide](docs/DEVELOPMENT.md#install-postgresql-without-administrator-rights) shows how to install
+PostgreSQL and create its two databases. Then, in PowerShell:
 
-```powershell
-python -m venv .venv
-.venv\Scripts\python -m pip install -e "backend[dev]" -e "sdk[dev]"
-cd frontend
-npm.cmd ci
-```
+1. Get the code and its packages:
+
+   ```powershell
+   git clone https://github.com/nirvaanmanoj/agent-run-observatory
+   cd agent-run-observatory
+   python -m venv .venv
+   .venv\Scripts\python -m pip install -e "backend[dev]" -e "sdk[dev]"
+   npm.cmd --prefix frontend ci
+   Copy-Item .env.example .env
+   ```
+
+2. Open `.env`. Replace `YOUR_PASSWORD` twice with the password of the `aro_app` database account, and fill in
+   `SECRET_KEY`. The comment above it shows how to create one.
+3. Create the tables and start the backend:
+
+   ```powershell
+   .venv\Scripts\python -m app.migrate
+   .venv\Scripts\uvicorn app.main:create_app --factory
+   ```
+
+4. In a second PowerShell window, in the same folder, start the dashboard:
+
+   ```powershell
+   npm.cmd --prefix frontend run dev
+   ```
+
+5. Open http://localhost:5173. **Try the demo** works at once.
+6. To see a real agent, run these in a third window. The first asks for an email and password, creates a local
+   account and saves its API key in `.env`. Then log in to the dashboard with that account.
+
+   ```powershell
+   .venv\Scripts\python -m examples.local setup
+   .venv\Scripts\python -m examples.repair_agent
+   ```
 
 ## Run the checks
 
-From the project folder:
+From the project folder, with PostgreSQL running. The backend tests erase the test database.
 
 ```powershell
 .venv\Scripts\ruff check .

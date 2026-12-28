@@ -1,6 +1,6 @@
 # Engineering Decisions
 
-Status: **decided; built milestone by milestone** (see `../PROJECT_STATUS.md`). Each entry records the choice, the
+Each entry records the choice, the
 reason and the cost.
 
 ## Evaluation
@@ -196,4 +196,4 @@ Evidence comes from traces sent by the instrumented program. Agent Run Observato
 or overconfident. It cannot catch a developer who deliberately sends fabricated traces.
 
 A verdict is only as good as its criteria. For example, "all tests pass" does not notice an agent that
-weakened the tests. The benchmark's independent checker will measure such cases.
+weakened the tests. The benchmark contains such a case (`convert-dates`), and its results show it being missed.
