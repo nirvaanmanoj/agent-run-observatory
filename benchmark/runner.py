@@ -41,8 +41,6 @@ def run_all(client: Client, api: Api, repetitions: int) -> list[dict[str, Any]]:
         for task in TASKS.values()
         for agent in AGENTS.values()
     ]
-    if not client.flush(timeout=120):
-        raise RuntimeError("Some traces were not delivered, so there is no fair result.")
     for result in results:
         run = api("GET", f"/runs/{result.pop('run_id')}", None)
         if not run["trace_complete"] or run["verdict"] is None:
@@ -68,6 +66,9 @@ def run_one(client: Client, agent: Agent, task: Task, repetition: int) -> dict[s
         run.response = answer.text
         if not answer.claims_success:
             run.fail("The agent could not complete the task.")
+    # The agents are faster than the network, so many runs at once would overflow the SDK's queue.
+    if not client.flush(timeout=120):
+        raise RuntimeError("A trace was not delivered, so there is no fair result.")
     return {
         "run_id": run.id,
         "agent": agent.key,
