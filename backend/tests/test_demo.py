@@ -69,7 +69,7 @@ def test_findings_explain_the_careless_agent(client: TestClient) -> None:
     assert "contradicting_evidence" in {finding["rule"] for finding in evaluation["findings"]}
 
 
-def test_the_careful_agent_undoes_a_change_that_failed(client: TestClient) -> None:
+def test_the_careful_agent_undoes_a_change_that_failed() -> None:
     task = TASKS["find-phone"]
     workspace = Workspace(task.files, task.checks, routes.Recorder())
     assert AGENTS["careful"].work(task, workspace).claims_success is False

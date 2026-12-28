@@ -66,6 +66,8 @@ Create an account, a project and an API key on the site. In `.env` set `ARO_URL=
 
 - A push to `main` deploys the backend once CI passes, and the dashboard at once. Migrations run when the
   backend starts, so make each one work with the previous version of the code.
+- Render skips a push whose last commit changes nothing in `backend/`, even if earlier commits in that push do
+  (seen on 2026-12-28; its documentation does not say). Push backend changes last, or use **Manual Deploy**.
 - `/api/v1/health` shows which commit is running.
 - To close registration, set `REGISTRATION_OPEN` to `false` in Render.
 - To go back to an earlier version, use **Rollback** in Render and in Cloudflare. This does not undo migrations.
