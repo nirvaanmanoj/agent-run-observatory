@@ -22,7 +22,7 @@ Each ends with passing tests, an updated `PROJECT_STATUS.md`, a commit and a pus
 | 7 | Demo agents and benchmark | Two agents run the same 8 tasks; verdicts and tool counts repeat exactly; results are checked independently |
 | 8 | Analytics and benchmark comparison pages | Charts match results computed directly from the database |
 | 9 | Hardening | End-to-end tests and a security review are complete, and problems found are fixed |
-| 10 | Documentation and optional LLM mode | A new user can follow the README from a clean checkout |
+| 10 | Documentation (the optional LLM mode was dropped) | A new user can follow the README from a clean checkout |
 
 Rate limits on login arrive with login in milestone 2. Address limits behind the proxy, storage limits and
 data retention must be finished before milestone 6 goes public. The public demo arrives with its agents in
@@ -74,7 +74,6 @@ accounts on Fly.io, Railway or Koyeb. Vercel's free plan is for non-commercial u
 |---|---|---|
 | GitHub | Milestone 0 | Yes |
 | Neon, Render, Cloudflare | Milestone 6 | Yes |
-| LLM provider API key | Milestone 10 | No, and usage may cost money |
 
 ## Main risks
 

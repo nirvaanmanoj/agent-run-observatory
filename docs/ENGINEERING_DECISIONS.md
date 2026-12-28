@@ -10,6 +10,8 @@ success rate counts `verified` runs only, with the `unverified` count beside it.
 
 **2. Evaluators are pure functions.** A trace and criteria go in; findings come out. They are easy
 to test and always give the same answer. An LLM may explain a finding but never sets a verdict.
+The planned optional LLM explanations were dropped: findings are already in plain English, and it would add
+cost and send users' trace data to another company.
 
 **3. Never blame the agent for lost telemetry.** A bounded queue can drop events. Without gap
 detection, a dropped "tests passed" event would look like a false success claim. Sequence numbers

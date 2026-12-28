@@ -9,14 +9,14 @@ defined success criteria with deterministic rules, and shows the results in a we
 
 ## Where we are
 
-**Milestones 0 to 9 are complete, and the documentation part of milestone 10.** The site is public.
+**All milestones (0 to 10) are complete.** The site is public.
 
 - Built: accounts and login sessions, projects, API keys, trace ingestion, listing and reading runs,
   the Python SDK, one example agent, versioned success criteria, deterministic evaluation with history,
   the dashboard (login, projects, API keys, overview, run explorer, trace view), two demo agents with eight
   tasks, the public demo at `/demo`, the benchmark with published results, a chart
   of verdicts by day, benchmark pages, end-to-end browser tests, a security review with fixes
-- Not started: the optional LLM mode. The user must choose an option first, because it can cost money
+- Decided against: the optional LLM mode (user's decision, 2026-12-29; see `docs/ENGINEERING_DECISIONS.md`)
 - Live site: https://agent-run-observatory-998.pages.dev (the address without `-998` is someone else's project)
 - Live backend: https://agent-run-observatory-api.onrender.com. Blueprint on Render, database on Neon
 
@@ -104,5 +104,5 @@ None.
 
 ## Next steps
 
-1. The optional LLM mode, only if the user chooses it. It may explain findings but never decides a verdict.
-2. Before inviting many users: password reset, email check and account deletion.
+Nothing is planned. Ask the user before starting new work. Before inviting many users, the site needs
+password reset, email check and account deletion.
