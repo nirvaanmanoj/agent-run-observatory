@@ -312,17 +312,19 @@ def test_limits_follow_the_visitor_address_only_with_the_proxy_secret(
 ) -> None:
     secret = "s" * 32
     change_settings(proxy_secret=SecretStr(secret))
-    client = TestClient(app, headers=PAGE_HEADERS)
     guess = {**ACCOUNT, "password": "wrong password"}
 
-    def attempt(address: str, given: str = secret) -> int:
+    def attempt(address: str, given: str = secret, through: str = "10.0.0.1") -> int:
+        client = TestClient(app, headers=PAGE_HEADERS, client=(through, 50000))
         headers = {"X-Client-Address": address, "X-Proxy-Secret": given}
         return client.post(f"{AUTH}/login", json=guess, headers=headers).status_code
 
     assert [attempt("203.0.113.1") for _ in range(11)] == [401] * 10 + [429]
     assert attempt("203.0.113.2") == 401  # another visitor is unaffected
-    # Someone who skips the forwarder cannot escape the limit by inventing addresses.
-    assert [attempt(f"198.51.100.{n}", "guess") for n in range(11)] == [401] * 10 + [429]
+    # Someone who skips the forwarder cannot escape the limit by inventing addresses, or by
+    # arriving through different proxies of the hosting provider.
+    direct = [attempt(f"198.51.100.{n}", "guess", f"10.0.0.{n}") for n in range(11)]
+    assert direct == [401] * 10 + [429]
 
 
 def test_registration_can_be_closed(app: FastAPI, change_settings: Callable[..., None]) -> None:

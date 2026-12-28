@@ -45,14 +45,14 @@ def client_address(request: Request) -> str:
     """The visitor's address, for limits only.
 
     Our Cloudflare forwarder sends it in a header. Anyone could send that header, so it counts only
-    together with the secret that the forwarder shares with us. Requests that skip the forwarder
-    share the address of the hosting provider's proxy, and so share one limit.
+    together with the secret that the forwarder shares with us. All requests that skip the forwarder
+    share one limit, because they arrive through several of the host's proxies.
     """
     secret = request.app.state.settings.proxy_secret
     given = request.headers.get("x-proxy-secret", "")
     if secret and secrets.compare_digest(given.encode(), secret.get_secret_value().encode()):
         return network_of(request.headers.get("x-client-address", ""))
-    return "direct " + (request.client.host if request.client else "unknown")
+    return "direct"
 
 
 def network_of(address: str) -> str:
