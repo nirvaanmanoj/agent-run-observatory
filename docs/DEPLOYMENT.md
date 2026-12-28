@@ -19,8 +19,9 @@ Sign in to each service with GitHub. When asked which repositories to share, cho
 
 ### 2. Dashboard: Cloudflare Pages
 
-1. At https://dash.cloudflare.com open **Workers & Pages**, create an application, and choose **Pages**, then
-   **Connect to Git** (not Workers).
+1. Log in to Cloudflare and open https://dash.cloudflare.com/?to=/:account/workers-and-pages. Click **Create
+   application**. The large options create a Worker, which is a different product: use the small Pages link at
+   the bottom, then **Import an existing Git repository**.
 2. Choose this repository, branch `main`, and set:
 
    | Setting | Value |
@@ -30,8 +31,9 @@ Sign in to each service with GitHub. When asked which repositories to share, cho
    | Build output directory | `dist` |
    | Root directory (advanced) | `frontend` |
 
-3. Deploy, and note the address, such as `https://NAME.pages.dev`. Until step 4 it says that the server is
-   not available.
+3. Deploy, and note the address, such as `https://NAME.pages.dev`. Cloudflare adds a suffix if the name is
+   taken, so copy the address instead of guessing it. Until step 4 the site says that the server is not
+   available.
 
 ### 3. Backend: Render
 
@@ -52,7 +54,8 @@ Sign in to each service with GitHub. When asked which repositories to share, cho
    | `BACKEND_URL` | Text | the Render address |
    | `PROXY_SECRET` | Secret | the value from Render |
 
-3. Under **Deployments**, retry the latest deployment, because new settings apply only to new deployments.
+3. Under **Deployments**, in the **All deployments** table, open the **⋯** menu of the latest one and choose
+   **Retry deployment**, because new settings apply only to new deployments.
 
 ### 5. Send a trace
 
@@ -71,6 +74,7 @@ Create an account, a project and an API key on the site. In `.env` set `ARO_URL=
 
 ## Known limits
 
-- After 15 idle minutes the backend sleeps, and the next visit waits about a minute.
+- After 15 idle minutes the backend sleeps, and the next visit waits up to about a minute (29 seconds when
+  measured on 2026-12-28).
 - Neon pauses the database if its 100 monthly compute hours run out. Constant traffic could cause that.
 - There is no password reset, email check or self-service account deletion yet.

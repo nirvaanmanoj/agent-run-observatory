@@ -6,7 +6,9 @@ Record what a Python AI agent does, then check whether it really achieved its go
 with recorded evidence, using deterministic rules instead of asking another LLM.
 
 > **Status: early development.** The Python SDK sends traces, and the backend stores and evaluates them.
-> A web dashboard shows each claim beside the evidence. It is not deployed yet. "Agent Run Observatory" is a temporary name.
+> A web dashboard shows each claim beside the evidence. "Agent Run Observatory" is a temporary name.
+
+**Live site: https://agent-run-observatory-998.pages.dev** (free hosting: the first visit after a quiet period can take about a minute)
 
 - [Current status](PROJECT_STATUS.md)
 - [Plan and milestones](docs/PROJECT_PLAN.md)

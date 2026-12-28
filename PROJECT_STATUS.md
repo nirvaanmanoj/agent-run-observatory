@@ -1,6 +1,6 @@
 # Project Status
 
-Last updated: 2026-12-27
+Last updated: 2026-12-28
 
 ## What this is
 
@@ -9,14 +9,14 @@ defined success criteria with deterministic rules, and shows the results in a we
 
 ## Where we are
 
-**Milestones 0 to 5 are complete and verified in CI.** **Milestone 6 is in progress:** the code is
-ready, and the user is creating the hosting accounts. Do not start milestone 7 without approval.
+**Milestones 0 to 6 are complete.** The site is public. Do not start milestone 7 without approval.
 
 - Built: accounts and login sessions, projects, API keys, trace ingestion, listing and reading runs,
   the Python SDK, one example agent, versioned success criteria, deterministic evaluation with history,
   the dashboard (login, projects, API keys, overview, run explorer, trace view)
-- Not started: milestones 6-10 (deployment, benchmark and so on)
-- Deployment: none, no URLs
+- Not started: milestones 7-10 (demo agents, benchmark and so on)
+- Live site: https://agent-run-observatory-998.pages.dev (the address without `-998` is someone else's project)
+- Live backend: https://agent-run-observatory-api.onrender.com. Blueprint on Render, database on Neon
 
 Database: `users`, `sessions`, `refresh_tokens`, `projects`, `api_keys`, `runs`, `events`,
 `criteria`, `evaluations`, `findings`. Migrations 0001-0006. Planned tables are in `docs/ARCHITECTURE.md`.
@@ -63,6 +63,11 @@ The dashboard was also checked by hand-written script in real Chrome against the
 several tabs refreshing at once, logout, phone width, dark mode. That script is not in the repository;
 milestone 9 adds proper end-to-end tests.
 
+Checked on the live site on 2026-12-28: login and the trace view on a laptop and a phone (by the user), a trace
+sent by the SDK, the run still there after a redeploy, security headers, refusal of other origins, and the
+address limit (60 a minute) through the site and directly, also with forged addresses. After 19 idle
+minutes the backend first answered 502 and was ready after 29 seconds (measured once).
+
 Known warning: Starlette deprecates `httpx` in its test client in favour of `httpx2`. Harmless for now.
 
 ## Repository
@@ -89,7 +94,5 @@ None.
 
 ## Next steps
 
-1. Finish milestone 6: the user follows `docs/DEPLOYMENT.md`. Then check the live site: full flow from a phone
-   on mobile data, a run survives a restart and a redeploy, cold start, limits, headers. Record the URLs here.
-2. Milestone 7, after approval: demo agents, public demo with its own project, and the benchmark.
-3. Before inviting many users: password reset, email check and account deletion.
+1. Milestone 7, after approval: demo agents, public demo with its own project, and the benchmark.
+2. Before inviting many users: password reset, email check and account deletion.
